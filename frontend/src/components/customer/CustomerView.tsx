@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Award, Flower2, Gift, PackageSearch } from 'lucide-react';
-import { Ambassador, CartItem, CustomerTab, Product, SortOption } from '../../types';
+import { Ambassador, AuthUser, CartItem, CustomerTab, Product, SortOption } from '../../types';
 import { AmbassadorShowcase } from './AmbassadorShowcase';
 import { CustomGiftRequestView } from './CustomGiftRequestView';
 import { HeroBanner } from './HeroBanner';
@@ -24,6 +24,8 @@ interface CustomerViewProps {
   cartItems: CartItem[];
   onAddToCart: (product: Product) => void;
   lookupInitialPhone?: string;
+  currentUser?: AuthUser | null;
+  onRequestLogin?: () => void;
   onOrderCancelled: () => Promise<void> | void;
   onGiftRequestCreated: () => Promise<void> | void;
   notify: (type: 'success' | 'error' | 'warning' | 'info', title: string, description?: string) => void;
@@ -46,6 +48,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   cartItems,
   onAddToCart,
   lookupInitialPhone,
+  currentUser,
+  onRequestLogin,
   onOrderCancelled,
   onGiftRequestCreated,
   notify,
@@ -184,6 +188,8 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
       {activeTab === 'lookup' && (
         <OrderLookup
           initialPhone={lookupInitialPhone}
+          currentUser={currentUser}
+          onRequestLogin={onRequestLogin}
           onOrderCancelled={onOrderCancelled}
           notify={notify}
         />

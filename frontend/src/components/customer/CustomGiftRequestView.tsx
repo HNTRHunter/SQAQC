@@ -47,10 +47,22 @@ export const CustomGiftRequestView: React.FC<CustomGiftRequestViewProps> = ({
       notify('warning', 'Thiếu thông tin bắt buộc', 'Vui lòng điền Họ tên, SĐT và Dịp tặng quà.');
       return;
     }
+    const cleanPhone = requesterPhone.trim().replace(/\s+/g, '');
+    if (!/^[0-9]{9,12}$/.test(cleanPhone)) {
+      notify('warning', 'Số điện thoại chưa hợp lệ', 'Vui lòng nhập SĐT từ 9–12 chữ số.');
+      return;
+    }
+    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 5) {
+      notify('warning', 'Số lượng tối thiểu 5 set', 'Dịch vụ thiết kế riêng áp dụng từ 5 hộp quà Sen trở lên.');
+      return;
+    }
+    if (Number(budgetPerSet) < 150000) {
+      notify('warning', 'Ngân sách tối thiểu 150.000đ/set', 'Vui lòng nhập ngân sách từ 150.000đ cho mỗi set quà.');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      // [SQA-BUG-06B] Intentionally do NOT block quantity <= 0 or < 5 on client so testers can verify backend validation defect
       const created = await api.createGiftRequest({
         requesterName: requesterName.trim(),
         requesterPhone: requesterPhone.trim(),

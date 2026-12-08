@@ -1,15 +1,19 @@
 import {
   Ambassador,
   AmbassadorDashboard,
+  AuthTokenResponse,
+  AuthUser,
   CreateGiftSetRequestPayload,
   CreateOrderPayload,
   DashboardSummary,
   GiftRequestStatus,
   GiftSetRequest,
+  LoginPayload,
   Order,
   OrderStatus,
   Product,
   ProductPayload,
+  RegisterPayload,
   SeedResetResponse,
   SortOption,
   Voucher,
@@ -17,6 +21,27 @@ import {
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+export const AUTH_TOKEN_KEY = 'lotus_shop_jwt_v2';
+
+export function getStoredToken(): string | null {
+  try {
+    return sessionStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -31,12 +56,14 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers ?? {}),
     },
-    ...options,
   });
 
   const text = await response.text();
@@ -65,6 +92,24 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  login(payload: LoginPayload): Promise<AuthTokenResponse> {
+    return request<AuthTokenResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  register(payload: RegisterPayload): Promise<AuthTokenResponse> {
+    return request<AuthTokenResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMe(): Promise<AuthUser> {
+    return request<AuthUser>('/auth/me');
+  },
+
   getProducts(params?: { search?: string; category?: string; sort?: SortOption }): Promise<Product[]> {
     const sp = new URLSearchParams();
     if (params?.search) sp.set('search', params.search);
@@ -134,6 +179,10 @@ export const api = {
   getOrders(status?: OrderStatus | 'ALL'): Promise<Order[]> {
     const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
     return request<Order[]>(`/orders${qs}`);
+  },
+
+  getMyOrders(): Promise<Order[]> {
+    return request<Order[]>('/orders/my');
   },
 
   lookupOrders(phone: string): Promise<Order[]> {

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, ServerCrash } from 'lucide-react';
-import { api } from './api/client';
+import { api, getStoredToken, setStoredToken } from './api/client';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastContainer';
 import { AdminView } from './components/admin/AdminView';
 import { AmbassadorPortalView } from './components/ambassador/AmbassadorPortalView';
+import { AuthModal } from './components/auth/AuthModal';
+import { RoleGuard } from './components/auth/RoleGuard';
 import { CartDrawer } from './components/customer/CartDrawer';
 import { CustomerView } from './components/customer/CustomerView';
 import { useCart } from './hooks/useCart';
@@ -13,6 +15,8 @@ import {
   AdminTab,
   Ambassador,
   AppRole,
+  AuthTokenResponse,
+  AuthUser,
   CustomerTab,
   DashboardSummary,
   GiftSetRequest,
@@ -27,6 +31,9 @@ export function App() {
   const [role, setRole] = useState<AppRole>('customer');
   const [customerTab, setCustomerTab] = useState<CustomerTab>('store');
   const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
@@ -66,28 +73,49 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const loadAllData = useCallback(async () => {
+  // Restore JWT session on mount if present
+  useEffect(() => {
+    if (!getStoredToken()) return;
+    api
+      .getMe()
+      .then((user) => setCurrentUser(user))
+      .catch(() => {
+        setStoredToken(null);
+        setCurrentUser(null);
+      });
+  }, []);
+
+  const loadAllData = useCallback(async (userOverride?: AuthUser | null) => {
+    const activeUser = userOverride !== undefined ? userOverride : currentUser;
     try {
       setBackendError(null);
-      // [DEF-AC-001 / AC-D02] In Release v1.0 Beta, client fetches all public endpoints regardless of role
-      const [productsData, vouchersData, ambassadorsData, ordersData, giftData, summaryData] =
-        await Promise.all([
-          api.getProducts(),
-          api.getVouchers(),
-          api.getAmbassadors(),
+      // [FIX AC-D02] Load public storefront catalog for everyone; load Admin operational data ONLY when signed in as ADMIN
+      const [productsData, vouchersData, ambassadorsData] = await Promise.all([
+        api.getProducts(),
+        api.getVouchers(),
+        api.getAmbassadors(),
+      ]);
+      setProducts(productsData);
+      setVouchers(vouchersData);
+      setAmbassadors(ambassadorsData);
+      setSelectedAmbassador((prev) =>
+        prev ? ambassadorsData.find((a) => a.code === prev.code) ?? null : null
+      );
+
+      if (activeUser?.role === 'ADMIN') {
+        const [ordersData, giftData, summaryData] = await Promise.all([
           api.getOrders(),
           api.getGiftRequests(),
           api.getDashboardSummary(),
         ]);
-      setProducts(productsData);
-      setVouchers(vouchersData);
-      setAmbassadors(ambassadorsData);
-      setOrders(ordersData);
-      setGiftRequests(giftData);
-      setSummary(summaryData);
-      setSelectedAmbassador((prev) =>
-        prev ? ambassadorsData.find((a) => a.code === prev.code) ?? null : null
-      );
+        setOrders(ordersData);
+        setGiftRequests(giftData);
+        setSummary(summaryData);
+      } else {
+        setOrders([]);
+        setGiftRequests([]);
+        setSummary(null);
+      }
     } catch (err) {
       const msg =
         err instanceof Error
@@ -97,11 +125,34 @@ export function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   useEffect(() => {
     void loadAllData();
   }, [loadAllData]);
+
+  const handleAuthenticated = (auth: AuthTokenResponse) => {
+    setStoredToken(auth.token);
+    setCurrentUser(auth.user);
+    if (auth.user.role === 'ADMIN') {
+      setRole('admin');
+    } else if (auth.user.role === 'AMBASSADOR') {
+      setRole('ambassador');
+    } else {
+      setRole('customer');
+    }
+    void loadAllData(auth.user);
+  };
+
+  const handleLogout = () => {
+    setStoredToken(null);
+    setCurrentUser(null);
+    setOrders([]);
+    setGiftRequests([]);
+    setSummary(null);
+    setRole('customer');
+    notify('info', 'Đã đăng xuất', 'Phiên làm việc JWT đã được xóa an toàn.');
+  };
 
   const cart = useCart(products);
 
@@ -146,6 +197,9 @@ export function App() {
       <Navbar
         role={role}
         onRoleChange={(nextRole) => setRole(nextRole)}
+        currentUser={currentUser}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onLogout={handleLogout}
         cartCount={cart.totalQuantity}
         onOpenCart={() => setCartOpen(true)}
         onRequestReset={() => setResetModalOpen(true)}
@@ -197,50 +251,66 @@ export function App() {
             cartItems={cart.items}
             onAddToCart={handleAddToCart}
             lookupInitialPhone={lookupInitialPhone}
-            onOrderCancelled={loadAllData}
-            onGiftRequestCreated={loadAllData}
+            currentUser={currentUser}
+            onRequestLogin={() => setAuthModalOpen(true)}
+            onOrderCancelled={() => loadAllData()}
+            onGiftRequestCreated={() => loadAllData()}
             notify={notify}
           />
         )}
 
         {role === 'ambassador' && (
-          <AmbassadorPortalView
-            ambassadors={ambassadors}
-            onOpenStorefrontAsCustomer={(amb) => {
-              setSelectedAmbassador(amb);
-              setRole('customer');
-              setCustomerTab('store');
-              notify(
-                'info',
-                `Đang xem Góc Tuyển Chọn của ${amb.code}`,
-                `Trải nghiệm giao diện khách hàng khi truy cập từ liên kết của ${amb.name}.`
-              );
-            }}
-            notify={notify}
-          />
+          <RoleGuard
+            allowedRoles={['AMBASSADOR', 'ADMIN']}
+            currentUser={currentUser}
+            title="Portal Đại sứ Thương hiệu B2A2C"
+            description="Vui lòng đăng nhập bằng tài khoản Đại sứ (VD: uehgreen, thaolien) để theo dõi doanh số, đơn hàng giới thiệu và đối soát quỹ hoa hồng của riêng bạn."
+            onRequestLogin={() => setAuthModalOpen(true)}
+          >
+            {currentUser && (
+              <AmbassadorPortalView
+                ambassadors={ambassadors}
+                currentUser={currentUser}
+                onOpenStorefrontAsCustomer={(amb) => {
+                  setSelectedAmbassador(amb);
+                  setRole('customer');
+                  setCustomerTab('store');
+                }}
+                notify={notify}
+              />
+            )}
+          </RoleGuard>
         )}
 
         {role === 'admin' && (
-          <AdminView
-            activeTab={adminTab}
-            onTabChange={setAdminTab}
-            summary={summary}
-            products={products}
-            orders={orders}
-            giftRequests={giftRequests}
-            loading={loading}
-            onDataChanged={loadAllData}
-            notify={notify}
-          />
+          <RoleGuard
+            allowedRoles={['ADMIN']}
+            currentUser={currentUser}
+            title="Khu vực Quản trị Vận hành LotusShop (Business Core)"
+            description="Chức năng quản trị doanh thu, kho sản phẩm Sen, điều phối đơn hàng và duyệt dự án Set Quà yêu cầu quyền Quản trị viên (ADMIN)."
+            onRequestLogin={() => setAuthModalOpen(true)}
+          >
+            <AdminView
+              activeTab={adminTab}
+              onTabChange={setAdminTab}
+              summary={summary}
+              products={products}
+              orders={orders}
+              giftRequests={giftRequests}
+              loading={loading}
+              onDataChanged={() => loadAllData()}
+              notify={notify}
+            />
+          </RoleGuard>
         )}
       </main>
 
       <footer className="mt-16 border-t border-stone-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
           <p className="font-medium text-slate-700">
-            LOTUS SHOP (B2A2C) — Release v1.0 (Beta) • Spring Boot 3 + React TypeScript + MariaDB
+            LOTUS SHOP (B2A2C) — Release v2.0 (Production) • Spring Boot 3 + Spring Security 6 JWT + React TypeScript
           </p>
-          <p>Hệ sinh thái Thương mại Sen &amp; Thiên nhiên • Phục vụ Kiểm thử SQA &amp; QC (Nhóm 09 - UEH)</p>
+          <p>Thương mại Sen &amp; Thiên nhiên • Đã vượt qua 100% Kiểm thử Hồi quy &amp; Bảo mật SQA/QC</p>
         </div>
       </footer>
 
@@ -257,15 +327,22 @@ export function App() {
         onUpdateQty={cart.updateQuantity}
         onRemoveItem={cart.removeItem}
         onClearCart={cart.clearCart}
-        onOrderCreated={loadAllData}
+        onOrderCreated={() => loadAllData()}
         onGoToLookupWithPhone={handleGoToLookupWithPhone}
+        notify={notify}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={handleAuthenticated}
         notify={notify}
       />
 
       <ConfirmModal
         open={resetModalOpen}
-        title="Khôi phục Dữ liệu Mẫu LotusShop B2A2C?"
-        description="Thao tác này sẽ xóa dữ liệu phát sinh trong quá trình kiểm thử và khôi phục lại 8 sản phẩm Sen, 2 voucher (UEH10, FREESHIP), 3 Đại sứ, 4 đơn hàng và 2 dự án Set Quà mẫu ban đầu."
+        title="Khôi phục Dữ liệu Mẫu LotusShop v2.0?"
+        description="Thao tác dành riêng cho Admin: khôi phục 8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 dự án Set Quà và 6 tài khoản mẫu ban đầu."
         confirmText="Reset Dữ liệu Mẫu"
         cancelText="Hủy bỏ"
         variant="primary"

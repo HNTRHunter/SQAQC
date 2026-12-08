@@ -2,16 +2,21 @@ import React from 'react';
 import {
   Award,
   Flower2,
+  LogIn,
+  LogOut,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Store,
 } from 'lucide-react';
-import { Ambassador, AppRole } from '../types';
+import { Ambassador, AppRole, AuthUser } from '../types';
 
 interface NavbarProps {
   role: AppRole;
   onRoleChange: (role: AppRole) => void;
+  currentUser: AuthUser | null;
+  onOpenAuth: () => void;
+  onLogout: () => void;
   cartCount: number;
   onOpenCart: () => void;
   onRequestReset: () => void;
@@ -22,12 +27,17 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   role,
   onRoleChange,
+  currentUser,
+  onOpenAuth,
+  onLogout,
   cartCount,
   onOpenCart,
   onRequestReset,
   isResetting,
   selectedAmbassador,
 }) => {
+  const isAdmin = currentUser?.role === 'ADMIN';
+
   return (
     <header className="sticky top-0 z-40 border-b border-emerald-900/10 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
@@ -41,27 +51,27 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-lg font-extrabold tracking-tight text-slate-900">
                 LOTUS SHOP
               </span>
-              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200">
-                B2A2C • Release v1.0 (Beta)
+              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900 ring-1 ring-inset ring-emerald-300">
+                B2A2C • Release v2.0
               </span>
               {role === 'customer' && selectedAmbassador && (
-                <span className="hidden items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 lg:inline-flex">
+                <span className="hidden items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 xl:inline-flex">
                   <Award className="h-3 w-3" />
-                  Đại sứ: {selectedAmbassador.code}
+                  {selectedAmbassador.code}
                 </span>
               )}
             </div>
             <p className="hidden text-xs text-slate-500 sm:block">
-              Thương mại Sen &amp; Thiên nhiên • Business → Ambassador → Customer
+              Hệ sinh thái Thương mại Sen &amp; Thiên nhiên • Bảo mật JWT RBAC
             </p>
           </div>
         </div>
 
-        {/* 3-Role Switcher (B2A2C) */}
+        {/* 3-Role Navigation */}
         <div
           className="order-3 flex w-full items-center justify-center rounded-xl bg-stone-100 p-1 sm:order-2 sm:w-auto"
           role="tablist"
-          aria-label="Chuyển đổi góc nhìn B2A2C"
+          aria-label="Phân hệ LotusShop B2A2C"
         >
           <button
             type="button"
@@ -73,7 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Store className="h-4 w-4 text-emerald-700" />
-            <span>Khách hàng</span>
+            <span>Cửa hàng</span>
           </button>
 
           <button
@@ -85,10 +95,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Award
-              className={`h-4 w-4 ${role === 'ambassador' ? 'text-rose-100' : 'text-rose-600'}`}
-            />
-            <span>Đại sứ (B2A)</span>
+            <Award className={`h-4 w-4 ${role === 'ambassador' ? 'text-rose-100' : 'text-rose-600'}`} />
+            <span>Portal Đại sứ</span>
           </button>
 
           <button
@@ -100,26 +108,55 @@ export const Navbar: React.FC<NavbarProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <ShieldCheck
-              className={`h-4 w-4 ${role === 'admin' ? 'text-emerald-300' : 'text-slate-500'}`}
-            />
-            <span>Quản trị (Business)</span>
+            <ShieldCheck className={`h-4 w-4 ${role === 'admin' ? 'text-emerald-300' : 'text-slate-500'}`} />
+            <span>Quản trị</span>
           </button>
         </div>
 
-        {/* Utility Actions */}
-        <div className="order-2 flex items-center gap-2.5 sm:order-3">
-          <button
-            type="button"
-            onClick={onRequestReset}
-            disabled={isResetting}
-            title="Khôi phục 8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng và 2 yêu cầu set quà mẫu"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-          >
-            <RotateCcw className={`h-4 w-4 text-emerald-700 ${isResetting ? 'animate-spin' : ''}`} />
-            <span className="hidden md:inline">Reset Dữ liệu Mẫu</span>
-            <span className="md:hidden">Reset</span>
-          </button>
+        {/* Auth & Utility Actions */}
+        <div className="order-2 flex items-center gap-2 sm:order-3">
+          {/* [FIX AC-D02] Reset Seed button is strictly hidden from non-Admin users */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onRequestReset}
+              disabled={isResetting}
+              title="Reset dữ liệu mẫu (Chỉ dành cho Admin)"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:opacity-60"
+            >
+              <RotateCcw className={`h-4 w-4 text-emerald-700 ${isResetting ? 'animate-spin' : ''}`} />
+              <span className="hidden lg:inline">Reset Mẫu</span>
+            </button>
+          )}
+
+          {currentUser ? (
+            <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-1 pl-3 pr-1.5">
+              <div className="hidden text-right md:block">
+                <p className="max-w-[140px] truncate text-xs font-bold text-slate-900">
+                  {currentUser.fullName}
+                </p>
+                <p className="text-[10px] font-semibold text-emerald-800">{currentUser.role}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Đăng xuất"
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-stone-200 transition hover:bg-rose-50 hover:text-rose-700"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="md:hidden">{currentUser.username}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-emerald-50 sm:text-sm"
+            >
+              <LogIn className="h-4 w-4 text-emerald-700" />
+              <span>Đăng nhập</span>
+            </button>
+          )}
 
           {role === 'customer' && (
             <button
@@ -129,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="relative inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] sm:text-sm"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Giỏ hàng</span>
+              <span className="hidden sm:inline">Giỏ</span>
               <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-400 px-1.5 text-[11px] font-extrabold text-slate-950">
                 {cartCount}
               </span>
