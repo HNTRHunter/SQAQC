@@ -133,11 +133,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="VD: Trà Sen Bách Diệp Tây Hồ"
-              className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${
-                errors.name
+              className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${errors.name
                   ? 'border-[#ff559d]'
                   : 'border-[#e2e1e8] focus:border-[#5e27f7]'
-              }`}
+                }`}
             />
             {errors.name && <p className="mt-1 text-xs text-[#c81e68]">{errors.name}</p>}
           </div>
@@ -170,11 +169,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="450000"
-                className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${
-                  errors.price
+                className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${errors.price
                     ? 'border-[#ff559d]'
                     : 'border-[#e2e1e8] focus:border-[#5e27f7]'
-                }`}
+                  }`}
               />
               {errors.price && <p className="mt-1 text-xs text-[#c81e68]">{errors.price}</p>}
             </div>
@@ -190,11 +188,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
                 placeholder="10"
-                className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${
-                  errors.stock
+                className={`w-full rounded-[13px] border px-3.5 py-2.5 text-sm text-[#14121a] outline-none transition ${errors.stock
                     ? 'border-[#ff559d]'
                     : 'border-[#e2e1e8] focus:border-[#5e27f7]'
-                }`}
+                  }`}
               />
               {errors.stock && <p className="mt-1 text-xs text-[#c81e68]">{errors.stock}</p>}
             </div>
@@ -236,13 +233,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="btn-violet !py-2 !px-5 !text-sm"
+              className="rounded-xl bg-[#111827] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#231f31] disabled:opacity-60"
             >
               {submitting
                 ? 'Đang lưu...'
                 : mode === 'create'
-                ? 'Lưu sản phẩm'
-                : 'Cập nhật'}
+                  ? 'Lưu sản phẩm'
+                  : 'Cập nhật'}
             </button>
           </div>
         </form>

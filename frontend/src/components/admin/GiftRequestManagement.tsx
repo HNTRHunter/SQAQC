@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Award, CheckCircle2, FileText, Gift, XCircle } from 'lucide-react';
 import { api } from '../../api/client';
 import { GiftRequestStatus, GiftSetRequest } from '../../types';
 import { formatDateTime, formatVND, GIFT_STATUS_META } from '../../utils/format';
+import { ConfirmModal } from '../ConfirmModal';
 
 interface GiftRequestManagementProps {
   giftRequests: GiftSetRequest[];
@@ -15,13 +16,28 @@ interface GiftRequestManagementProps {
   ) => void;
 }
 
+const GIFT_FILTERS: { value: GiftRequestStatus | 'ALL'; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'NEW', label: 'Mới tiếp nhận' },
+  { value: 'QUOTED', label: 'Đã báo giá' },
+  { value: 'COMPLETED', label: 'Hoàn thành' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
+];
+
 export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
   giftRequests,
   loading,
   onChanged,
   notify,
 }) => {
+  const [statusFilter, setStatusFilter] = useState<GiftRequestStatus | 'ALL'>('ALL');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<GiftSetRequest | null>(null);
+
+  const filtered = useMemo(() => {
+    if (statusFilter === 'ALL') return giftRequests;
+    return giftRequests.filter((g) => g.status === statusFilter);
+  }, [giftRequests, statusFilter]);
 
   const handleStatusChange = async (req: GiftSetRequest, status: GiftRequestStatus) => {
     setUpdatingId(req.id);
@@ -34,43 +50,67 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
       notify('error', 'Cập nhật thất bại', msg);
     } finally {
       setUpdatingId(null);
+      setCancelTarget(null);
     }
   };
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-[26px] bg-[#f7f7f9] p-5 sm:p-6">
-        <h2 className="font-display text-xl font-normal tracking-[-0.5px] text-[#14121a]">
-          Quản lý Yêu cầu Thiết kế Set Quà Sen (B2A2C Service)
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_2px_10px_rgba(20,18,26,0.03)]">
+        <h2 className="font-display text-base font-semibold text-[#14121a]">
+          Quản lý Dự án Set Quà Sen Thiết Kế Riêng (B2A2C)
         </h2>
         <p className="mt-0.5 text-xs text-[#6f6d78]">
-          Điều phối báo giá, dựng mẫu khắc logo và bàn giao dự án quà tặng cho CLB, Khoa/Viện &amp; Doanh nghiệp.
+          Điều phối báo giá, dựng mẫu khắc logo và nghiệm thu hợp đồng quà tặng cho CLB, Khoa/Viện &amp; Doanh nghiệp.
         </p>
-      </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {GIFT_FILTERS.map((opt) => {
+            const active = statusFilter === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? 'bg-[#111827] text-white shadow-sm'
+                    : 'border border-gray-200 bg-[#f7f7f9] text-[#3a3745] hover:border-[#5e27f7] hover:text-[#5e27f7]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {loading ? (
         <div className="space-y-3">
           {[1, 2].map((n) => (
-            <div key={n} className="h-32 animate-pulse rounded-[24px] bg-[#f7f7f9]" />
+            <div
+              key={n}
+              className="h-32 animate-pulse rounded-2xl border border-gray-200 bg-white"
+            />
           ))}
         </div>
-      ) : giftRequests.length === 0 ? (
-        <div className="rounded-[26px] border border-dashed border-[#d8d6e2] bg-[#f7f7f9] p-12 text-center">
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
           <Gift className="mx-auto h-10 w-10 text-[#9e9ca8]" />
           <p className="mt-3 text-sm font-medium text-[#14121a]">Chưa có yêu cầu set quà nào</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {giftRequests.map((req) => {
+          {filtered.map((req) => {
             const meta = GIFT_STATUS_META[req.status];
             const busy = updatingId === req.id;
 
             return (
               <div
                 key={req.id}
-                className="overflow-hidden rounded-[24px] bg-white ring-1 ring-[#ecebf0]"
+                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_2px_10px_rgba(20,18,26,0.03)]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ecebf0] bg-[#f7f7f9] px-5 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-[#f7f7f9] px-5 py-3.5">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-mono text-sm font-semibold text-[#5e27f7]">
                       {req.requestCode}
@@ -81,7 +121,7 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
                       {meta.label}
                     </span>
                     {req.ambassadorCode && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ffeef5] px-2.5 py-0.5 text-[11px] font-medium text-[#c81e68]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ffeef5] px-2.5 py-0.5 text-[11px] font-medium text-[#c81e68] ring-1 ring-[#fbc7de]">
                         <Award className="h-3 w-3" />
                         Đại sứ: {req.ambassadorCode} (HH 8%: {formatVND(req.estimatedCommission)})
                       </span>
@@ -95,10 +135,10 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleStatusChange(req, 'QUOTED')}
-                        className="inline-flex items-center gap-1.5 rounded-[11px] bg-[#5e27f7] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#4c1ae1] disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#5e27f7] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#4c1ae1] disabled:opacity-60"
                       >
                         <FileText className="h-3.5 w-3.5" />
-                        <span>Gửi Báo giá &amp; Demo</span>
+                        <span>Gửi Báo giá</span>
                       </button>
                     )}
                     {(req.status === 'NEW' || req.status === 'QUOTED') && (
@@ -107,16 +147,16 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleStatusChange(req, 'COMPLETED')}
-                          className="inline-flex items-center gap-1.5 rounded-[11px] bg-[#0d7a4b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0a633d] disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#231f31] disabled:opacity-60"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#ffce2b]" />
                           <span>Nghiệm thu Bàn giao</span>
                         </button>
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void handleStatusChange(req, 'CANCELLED')}
-                          className="inline-flex items-center gap-1.5 rounded-[11px] bg-[#ffeef5] px-3 py-1.5 text-xs font-medium text-[#c81e68] ring-1 ring-[#fbc7de] hover:bg-[#ff6bab] hover:text-white disabled:opacity-60"
+                          onClick={() => setCancelTarget(req)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#fbc7de] bg-[#ffeef5] px-3 py-1.5 text-xs font-medium text-[#c81e68] hover:bg-[#ff559d] hover:text-white disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           <span>Hủy</span>
@@ -128,7 +168,7 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
 
                 <div className="grid gap-4 p-5 lg:grid-cols-12">
                   <div className="space-y-1 text-xs text-[#6f6d78] lg:col-span-4">
-                    <p className="text-sm font-medium text-[#14121a]">{req.requesterName}</p>
+                    <p className="text-sm font-semibold text-[#14121a]">{req.requesterName}</p>
                     {req.organizationName && (
                       <p className="font-medium text-[#5e27f7]">{req.organizationName}</p>
                     )}
@@ -141,7 +181,7 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
                     {req.notes && <p className="italic">Ghi chú: {req.notes}</p>}
                   </div>
 
-                  <div className="flex flex-col justify-center rounded-[16px] bg-[#f7f7f9] p-3.5 text-right lg:col-span-3">
+                  <div className="flex flex-col justify-center rounded-xl border border-gray-200 bg-[#f7f7f9] p-3.5 text-right lg:col-span-3">
                     <p className="text-xs text-[#6f6d78]">
                       {req.quantity} set × {formatVND(req.budgetPerSet)}
                     </p>
@@ -155,6 +195,22 @@ export const GiftRequestManagement: React.FC<GiftRequestManagementProps> = ({
           })}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(cancelTarget)}
+        title={`Hủy dự án Set Quà ${cancelTarget?.requestCode ?? ''}?`}
+        description="Yêu cầu thiết kế set quà này sẽ chuyển sang trạng thái Đã hủy và không tính hoa hồng dịch vụ."
+        confirmText="Xác nhận hủy dự án"
+        cancelText="Đóng"
+        variant="danger"
+        isLoading={updatingId !== null}
+        onConfirm={() => {
+          if (cancelTarget) {
+            void handleStatusChange(cancelTarget, 'CANCELLED');
+          }
+        }}
+        onCancel={() => setCancelTarget(null)}
+      />
     </div>
   );
 };

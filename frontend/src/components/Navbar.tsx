@@ -1,20 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
+  BarChart3,
+  ChevronDown,
+  ClipboardList,
+  Copy,
+  Gift,
+  LayoutDashboard,
+  LogIn,
   LogOut,
+  Menu,
+  Orbit,
+  Package,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
-  Store,
+  Sparkles,
+  User,
+  Users,
+  X,
 } from 'lucide-react';
-import { Ambassador, AppRole, AuthUser, CustomerTab } from '../types';
+import {
+  AdminTab,
+  Ambassador,
+  AmbassadorTab,
+  AuthUser,
+  CustomerTab,
+} from '../types';
+import { ROLE_DISPLAY_META } from '../utils/rbacRouter';
+import { LotusLogo } from './LotusLogo';
 
 interface NavbarProps {
-  role: AppRole;
-  onRoleChange: (role: AppRole) => void;
+  currentUser: AuthUser | null;
   customerTab: CustomerTab;
   onCustomerTabChange: (tab: CustomerTab) => void;
-  currentUser: AuthUser | null;
+  ambassadorTab: AmbassadorTab;
+  onAmbassadorTabChange: (tab: AmbassadorTab) => void;
+  adminTab: AdminTab;
+  onAdminTabChange: (tab: AdminTab) => void;
+  onGoHome: () => void;
   onOpenAuth: () => void;
   onLogout: () => void;
   cartCount: number;
@@ -22,25 +46,50 @@ interface NavbarProps {
   onRequestReset: () => void;
   isResetting: boolean;
   selectedAmbassador?: Ambassador | null;
+  onCopyReferralCode?: (code: string) => void;
 }
 
 const CUSTOMER_NAV_ITEMS: { id: CustomerTab; label: string }[] = [
   { id: 'store', label: 'Khám phá' },
   { id: 'products', label: 'Cửa hàng Sen' },
-  { id: 'ecosystem', label: 'Hệ sinh thái' },
-  { id: 'b2a-impact', label: 'Hiệu quả B2A' },
-  { id: 'ambassadors', label: 'Đại sứ & KH' },
   { id: 'gift-service', label: 'Set Quà' },
   { id: 'lookup', label: 'Tra cứu đơn' },
   { id: 'profile', label: 'Hồ sơ' },
 ];
 
+const AMBASSADOR_NAV_ITEMS: {
+  id: AmbassadorTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}[] = [
+  { id: 'overview', label: 'Portal Đại sứ', icon: Award },
+  { id: 'ecosystem', label: 'Hệ sinh thái', icon: Orbit },
+  { id: 'b2a-impact', label: 'Hiệu quả B2A', icon: BarChart3 },
+  { id: 'curated', label: 'Đại sứ CLB', icon: Sparkles },
+];
+
+const ADMIN_NAV_ITEMS: {
+  id: AdminTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}[] = [
+  { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+  { id: 'products', label: 'Sản phẩm', icon: Package },
+  { id: 'orders', label: 'Đơn hàng', icon: ClipboardList },
+  { id: 'ambassadors', label: 'Đại sứ & Hoa hồng', icon: Award },
+  { id: 'users', label: 'Người dùng', icon: Users },
+  { id: 'gift-requests', label: 'Dự án Set Quà', icon: Gift },
+];
+
 export const Navbar: React.FC<NavbarProps> = ({
-  role,
-  onRoleChange,
+  currentUser,
   customerTab,
   onCustomerTabChange,
-  currentUser,
+  ambassadorTab,
+  onAmbassadorTabChange,
+  adminTab,
+  onAdminTabChange,
+  onGoHome,
   onOpenAuth,
   onLogout,
   cartCount,
@@ -48,15 +97,22 @@ export const Navbar: React.FC<NavbarProps> = ({
   onRequestReset,
   isResetting,
   selectedAmbassador,
+  onCopyReferralCode,
 }) => {
-  const isAdmin = currentUser?.role === 'ADMIN';
+  const userRole = currentUser?.role ?? null;
+  const isGuestOrCustomer = userRole === null || userRole === 'CUSTOMER';
+  const roleMeta = userRole ? ROLE_DISPLAY_META[userRole] : null;
+
   const [navTheme, setNavTheme] = useState<'default' | 'scrolled-light' | 'on-purple'>('default');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       const sy = window.scrollY;
       const indigoEl = document.getElementById('indigoShowcase');
-      if (role === 'customer' && customerTab === 'store' && indigoEl) {
+      if (isGuestOrCustomer && customerTab === 'store' && indigoEl) {
         const rect = indigoEl.getBoundingClientRect();
         if (rect.top <= 80 && rect.bottom >= 115) {
           setNavTheme('on-purple');
@@ -73,7 +129,25 @@ export const Navbar: React.FC<NavbarProps> = ({
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [role, customerTab]);
+  }, [isGuestOrCustomer, customerTab]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileOpen]);
 
   const themeClass =
     navTheme === 'on-purple'
@@ -82,207 +156,456 @@ export const Navbar: React.FC<NavbarProps> = ({
         ? 'scrolled-light'
         : '';
 
+  const avatarBadgeClass =
+    userRole === 'ADMIN'
+      ? 'bg-[#111827] text-[#FACC15]'
+      : userRole === 'AMBASSADOR'
+        ? 'bg-[#ffeef5] text-[#c81e68]'
+        : 'bg-[#F5F3FF] text-[#6D28D9]';
+
+  const rolePillClass =
+    userRole === 'ADMIN'
+      ? 'bg-[#111827] text-white'
+      : userRole === 'AMBASSADOR'
+        ? 'bg-[#ffeef5] text-[#c81e68]'
+        : 'bg-[#F5F3FF] text-[#6D28D9]';
+
+  const getInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+  };
+
   return (
     <header className={`topbar-wrap ${themeClass}`}>
+      {/* STRICT SINGLE-ROW HORIZONTAL BAR (Zero Role Switcher, Zero Wrapping) */}
       <nav
-        className="space-y-2.5"
-        aria-label="Điều hướng chính Lotus Shop"
+        className="flex flex-nowrap items-center justify-between gap-2 whitespace-nowrap xl:gap-4"
+        aria-label="Điều hướng chính LotusShop"
       >
-        {/* Row 1: Brand Logo • 3-Role B2A2C Portal Switcher • Auth & Cart */}
-        <div className="flex items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
-          {/* Left: Outcrowd Signature Brand Logo + Active Ambassador Chip */}
-          <div className="flex min-w-0 items-center gap-3 md:justify-self-start">
-            <button
-              type="button"
-              onClick={() => {
-                onRoleChange('customer');
-                onCustomerTabChange('store');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="brand-logo inline-flex shrink-0 items-center"
-              aria-label="Trang chủ Lotus Shop"
-            >
-              <img
-                src="/images/lotus-wordmark.svg?v=6"
-                alt="Lotus Shop"
-                className="h-8 w-auto object-contain sm:h-9"
-              />
-            </button>
-
-            {role === 'customer' && selectedAmbassador && (
-              <button
-                type="button"
-                onClick={() => onCustomerTabChange('ambassadors')}
-                title={`Đang kích hoạt ưu đãi đối tác -${selectedAmbassador.partnerDiscountRate}% từ ${selectedAmbassador.name}`}
-                className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#ffeef5] px-3 py-1 text-[11.5px] font-medium text-[#d42672] ring-1 ring-[#fbcfe3] transition hover:bg-[#fcd5e6] xl:inline-flex"
-              >
-                <Award className="h-3.5 w-3.5 text-[#ff559d]" />
-                <span>{selectedAmbassador.code}</span>
-                <span className="rounded-full bg-[#ff6bab] px-1.5 py-0.2 text-[10px] font-semibold text-white">
-                  -{selectedAmbassador.partnerDiscountRate}%
-                </span>
-              </button>
-            )}
-          </div>
-
-          {/* Center: 3-Role B2A2C Portal Switcher Pill */}
-          <div
-            className="nav-pill-bar hidden shrink-0 md:flex md:justify-self-center"
-            role="tablist"
-            aria-label="Phân hệ B2A2C"
+        {/* Left: Unified Brand Logo (lotus) */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              onGoHome();
+              setMobileMenuOpen(false);
+            }}
+            className="brand-logo inline-flex shrink-0 items-center transition hover:opacity-80"
+            aria-label="Trang chính lotus"
           >
+            <LotusLogo size="md" />
+          </button>
+
+          {isGuestOrCustomer && selectedAmbassador && (
             <button
               type="button"
-              onClick={() => onRoleChange('customer')}
-              className={`nav-pill-btn ${role === 'customer' ? 'active' : ''}`}
-              title="Phân hệ Khách hàng & Cửa hàng Sen"
+              onClick={onOpenCart}
+              title={`Đang kích hoạt ưu đãi đối tác -${selectedAmbassador.partnerDiscountRate}% từ ${selectedAmbassador.name}`}
+              className="hidden shrink-0 items-center gap-1 rounded-full bg-[#ffeef5] px-2.5 py-0.5 text-[11px] font-medium text-[#d42672] ring-1 ring-[#fbcfe3] transition hover:bg-[#fcd5e6] 2xl:inline-flex"
             >
-              <Store className="h-3.5 w-3.5" />
-              <span>Cửa hàng</span>
+              <Award className="h-3 w-3 text-[#ff559d]" />
+              <span>{selectedAmbassador.code}</span>
+              <span className="rounded-full bg-[#ff6bab] px-1.5 text-[10px] font-semibold text-white">
+                -{selectedAmbassador.partnerDiscountRate}%
+              </span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => onRoleChange('ambassador')}
-              className={`nav-pill-btn ${role === 'ambassador'
-                ? '!bg-[#ff6bab] !text-white font-medium shadow-sm'
-                : ''
-                }`}
-              title="Portal Đại sứ Thương hiệu (B2A)"
-            >
-              <Award className="h-3.5 w-3.5" />
-              <span>Đại sứ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onRoleChange('admin')}
-              className={`nav-pill-btn ${role === 'admin'
-                ? '!bg-[#0d0b14] !text-white font-medium shadow-sm'
-                : ''
-                }`}
-              title="Quản trị Vận hành Business Core"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Quản trị</span>
-            </button>
-          </div>
-
-          {/* Right: Auth, Admin Seed Reset & Dark Pill Cart CTA */}
-          <div className="flex shrink-0 items-center gap-2.5 md:justify-self-end">
-            {/* [FIX AC-D02] Reset Seed button is strictly hidden from non-Admin users */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={onRequestReset}
-                disabled={isResetting}
-                title="Khôi phục dữ liệu mẫu (Chỉ dành cho Admin)"
-                className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#e2e1e8] bg-white px-3 py-2 text-xs font-medium text-[#14121a] transition hover:border-[#5e27f7] hover:text-[#5e27f7] disabled:opacity-50"
-              >
-                <RotateCcw className={`h-3.5 w-3.5 ${isResetting ? 'animate-spin' : ''}`} />
-                <span className="hidden xl:inline">Reset Mẫu</span>
-              </button>
-            )}
-
-            {currentUser ? (
-              <div className="flex items-center gap-2 rounded-[13px] bg-[#f5f5f7] py-1.5 pl-3 pr-1.5 ring-1 ring-[#ecebf0]">
-                <div className="hidden text-right sm:block">
-                  <p className="max-w-[130px] truncate text-xs font-medium text-[#14121a]">
-                    {currentUser.fullName}
-                  </p>
-                  <p className="text-[10px] font-medium tracking-wide text-[#5e27f7]">
-                    {currentUser.role}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Đăng xuất"
-                  className="inline-flex items-center gap-1 rounded-[10px] bg-white px-2.5 py-1.5 text-xs font-medium text-[#14121a] shadow-sm transition hover:bg-[#ffeef5] hover:text-[#d42672]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="sm:hidden">{currentUser.username}</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="nav-login-text whitespace-nowrap px-2 py-2 text-[13.5px] font-normal text-[#14121a] transition hover:opacity-70"
-              >
-                Đăng nhập
-              </button>
-            )}
-
-            {role === 'customer' && (
-              <button
-                type="button"
-                onClick={onOpenCart}
-                aria-label="Mở giỏ hàng"
-                className="btn-dark-pill nav-cart-cta shrink-0 whitespace-nowrap !px-4 !py-2.5"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                <span className="hidden sm:inline">Giỏ hàng</span>
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ffce2b] px-1.5 text-[11px] font-semibold text-[#14121a]">
-                  {cartCount}
-                </span>
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* Mobile 3-Role Switcher */}
-        <div className="flex justify-center md:hidden">
-          <div
-            className="nav-pill-bar w-full justify-center"
-            role="tablist"
-            aria-label="Phân hệ B2A2C Mobile"
-          >
-            <button
-              type="button"
-              onClick={() => onRoleChange('customer')}
-              className={`nav-pill-btn flex-1 justify-center ${role === 'customer' ? 'active' : ''}`}
-            >
-              <Store className="h-3.5 w-3.5" />
-              <span>Cửa hàng</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onRoleChange('ambassador')}
-              className={`nav-pill-btn flex-1 justify-center ${role === 'ambassador' ? '!bg-[#ff6bab] !text-white font-medium shadow-sm' : ''}`}
-            >
-              <Award className="h-3.5 w-3.5" />
-              <span>Đại sứ</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onRoleChange('admin')}
-              className={`nav-pill-btn flex-1 justify-center ${role === 'admin' ? '!bg-[#0d0b14] !text-white font-medium shadow-sm' : ''}`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Quản trị</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Row 2 (Customer): Centered Customer Navigation Pill Bar */}
-        {role === 'customer' && (
-          <div className="flex justify-center">
-            <div className="nav-pill-bar max-w-full overflow-x-auto">
+        {/* Center: Strictly Role-Filtered Single-Row Pill Navigation */}
+        <div className="hidden min-w-0 flex-nowrap items-center justify-center lg:flex">
+          {isGuestOrCustomer && (
+            <div className="nav-pill-bar" role="tablist" aria-label="Điều hướng Cửa hàng">
               {CUSTOMER_NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
+                  role="tab"
+                  aria-selected={customerTab === item.id}
                   onClick={() => onCustomerTabChange(item.id)}
-                  className={`nav-pill-btn shrink-0 whitespace-nowrap ${customerTab === item.id ? 'active' : ''}`}
+                  className={`nav-pill-btn ${customerTab === item.id ? 'active' : ''}`}
                 >
                   {item.label}
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          )}
+
+          {userRole === 'AMBASSADOR' && (
+            <div className="nav-pill-bar" role="tablist" aria-label="Điều hướng Portal Đại sứ">
+              {AMBASSADOR_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = ambassadorTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onAmbassadorTabChange(item.id)}
+                    className={`nav-pill-btn ${
+                      active ? '!bg-[#ff6bab] !text-white font-medium shadow-sm' : ''
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {userRole === 'ADMIN' && (
+            <div className="nav-pill-bar" role="tablist" aria-label="Điều hướng Quản trị">
+              {ADMIN_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = adminTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onAdminTabChange(item.id)}
+                    className={`nav-pill-btn ${
+                      active ? '!bg-[#F5F3FF] !text-[#6D28D9] font-semibold shadow-sm' : ''
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right: Auth / Profile Dropdown + Cart (Guest & Customer only) + Mobile Hamburger */}
+        <div className="flex shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap">
+          {currentUser && roleMeta ? (
+            <div className="relative shrink-0" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((prev) => !prev)}
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-2.5 text-left text-xs font-medium text-[#111827] shadow-sm transition hover:border-[#7C3AED]/50"
+              >
+                <span
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${avatarBadgeClass}`}
+                >
+                  {userRole === 'ADMIN' ? (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  ) : (
+                    getInitials(currentUser.fullName)
+                  )}
+                </span>
+                <span className="hidden max-w-[115px] truncate sm:inline xl:max-w-[135px]">
+                  {currentUser.fullName}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 text-[#6B7280] transition-transform duration-200 ${
+                    profileOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right whitespace-normal rounded-2xl border border-gray-200 bg-white p-2 shadow-[0_20px_50px_rgba(17,14,32,0.14)]"
+                >
+                  <div className="rounded-xl bg-[#F9FAFB] px-3.5 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${rolePillClass}`}
+                      >
+                        {roleMeta.badgeLabel}
+                      </span>
+                      {currentUser.ambassadorCode && (
+                        <span className="font-mono text-[10.5px] font-semibold text-[#c81e68]">
+                          {currentUser.ambassadorCode}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 truncate text-sm font-semibold text-[#111827]">
+                      {currentUser.fullName}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-[#6B7280]">
+                      @{currentUser.username}
+                      {currentUser.phone ? ` • ${currentUser.phone}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="my-1.5 space-y-0.5">
+                    {userRole === 'CUSTOMER' && (
+                      <>
+                        {selectedAmbassador && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setProfileOpen(false);
+                              onOpenCart();
+                            }}
+                            className="flex w-full items-center justify-between rounded-xl bg-[#fff3f8] px-3 py-2 text-xs font-medium text-[#c81e68] transition hover:bg-[#ffe4ef]"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Award className="h-3.5 w-3.5" />
+                              <span>Mã Đại sứ: {selectedAmbassador.code}</span>
+                            </span>
+                            <span className="rounded-full bg-[#ff6bab] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                              -{selectedAmbassador.partnerDiscountRate}%
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onCustomerTabChange('profile');
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F5F3FF] hover:text-[#6D28D9]"
+                        >
+                          <User className="h-3.5 w-3.5 text-[#6D28D9]" />
+                          <span>Hồ sơ &amp; Thành viên</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onCustomerTabChange('lookup');
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
+                        >
+                          <ClipboardList className="h-3.5 w-3.5 text-[#6B7280]" />
+                          <span>Đơn hàng của tôi</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onOpenCart();
+                          }}
+                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <ShoppingBag className="h-3.5 w-3.5 text-[#6B7280]" />
+                            <span>Giỏ hàng</span>
+                          </span>
+                          <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-semibold text-[#111827]">
+                            {cartCount}
+                          </span>
+                        </button>
+                      </>
+                    )}
+
+                    {userRole === 'AMBASSADOR' && (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onAmbassadorTabChange('overview');
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
+                        >
+                          <Award className="h-3.5 w-3.5 text-[#c81e68]" />
+                          <span>Portal &amp; Hoa hồng Đại sứ</span>
+                        </button>
+                        {currentUser.ambassadorCode && onCopyReferralCode && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setProfileOpen(false);
+                              onCopyReferralCode(currentUser.ambassadorCode!);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F9FAFB]"
+                          >
+                            <Copy className="h-3.5 w-3.5 text-[#6B7280]" />
+                            <span>Sao chép mã {currentUser.ambassadorCode}</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {userRole === 'ADMIN' && (
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onAdminTabChange('dashboard');
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F5F3FF] hover:text-[#6D28D9]"
+                        >
+                          <LayoutDashboard className="h-3.5 w-3.5 text-[#7C3AED]" />
+                          <span>Vào khu vực Quản trị</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isResetting}
+                          onClick={() => {
+                            setProfileOpen(false);
+                            onRequestReset();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F5F3FF] hover:text-[#6D28D9] disabled:opacity-50"
+                        >
+                          <RotateCcw
+                            className={`h-3.5 w-3.5 text-[#6B7280] ${
+                              isResetting ? 'animate-spin' : ''
+                            }`}
+                          />
+                          <span>Khôi phục Dữ liệu Mẫu</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="my-1 border-t border-gray-200" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onLogout();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#c81e68] transition hover:bg-[#fff0f6]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="nav-login-text inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-[#111827] transition hover:border-[#7C3AED] hover:bg-[#F5F3FF] hover:text-[#6D28D9]"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Đăng nhập</span>
+            </button>
+          )}
+
+          {isGuestOrCustomer && (
+            <button
+              type="button"
+              onClick={onOpenCart}
+              aria-label="Mở giỏ hàng"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#111827] px-3.5 py-2 text-[12.5px] font-medium text-white shadow-sm transition hover:bg-[#6D28D9]"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">Giỏ hàng</span>
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FACC15] px-1.5 text-[10.5px] font-bold leading-none text-[#111827]">
+                {cartCount}
+              </span>
+            </button>
+          )}
+
+          {/* Mobile Hamburger Menu (< lg) */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={mobileMenuOpen}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[#111827] shadow-sm transition hover:border-[#7C3AED] lg:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </nav>
+
+      {/* Responsive Mobile Menu Drawer (< lg) */}
+      {mobileMenuOpen && (
+        <div className="mt-3 rounded-2xl border border-gray-200 bg-white p-2.5 shadow-[0_16px_40px_rgba(17,14,32,0.1)] lg:hidden">
+          {isGuestOrCustomer && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {CUSTOMER_NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onCustomerTabChange(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                    customerTab === item.id
+                      ? 'bg-[#F5F3FF] font-semibold text-[#6D28D9]'
+                      : 'text-[#374151] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {userRole === 'AMBASSADOR' && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {AMBASSADOR_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = ambassadorTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onAmbassadorTabChange(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                      active
+                        ? 'bg-[#ffeef5] text-[#c81e68]'
+                        : 'text-[#374151] hover:bg-[#F9FAFB]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {userRole === 'ADMIN' && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {ADMIN_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = adminTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onAdminTabChange(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                      active
+                        ? 'bg-[#F5F3FF] font-semibold text-[#6D28D9]'
+                        : 'text-[#374151] hover:bg-[#F9FAFB]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 };

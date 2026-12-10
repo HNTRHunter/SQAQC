@@ -28,6 +28,7 @@ public class JwtService {
         long now = System.currentTimeMillis();
         var builder = Jwts.builder()
                 .subject(username)
+                .claim("username", username)
                 .claim("role", role)
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + ttlMillis));
