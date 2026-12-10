@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   CheckCircle2,
@@ -71,7 +72,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     onAddToCart(product, effectiveQty);
   };
 
-  return (
+  const modalContent = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#100d1c]/55 p-3 backdrop-blur-md sm:p-6"
       role="dialog"
@@ -317,4 +318,6 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
