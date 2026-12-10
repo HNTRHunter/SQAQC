@@ -58,6 +58,7 @@
 .stage-card {
   width: 100%;
   max-width: 1260px;
+  min-height: calc(100vh - 60px);
   margin: 0 auto;
   background: var(--card-bg);
   border-radius: var(--radius-stage);
@@ -83,7 +84,7 @@
   position: sticky;
   top: 0;
   z-index: 45;
-  padding: 12px clamp(18px, 4vw, 52px);
+  padding: clamp(11px, 1.4vw, 17px) clamp(16px, 2.8vw, 38px);
   transition: background 0.35s ease, backdrop-filter 0.35s ease, border-color 0.35s ease;
   border-bottom: 1px solid transparent;
 }
@@ -103,13 +104,12 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  color: var(--ink);
+  color: #111827;
   font-family: 'Outfit', sans-serif;
-  font-size: clamp(26px, 2.5vw, 34px);
-  font-weight: 600;
-  letter-spacing: -1.4px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
   line-height: 1;
-  transition: color 0.3s ease;
+  transition: color 0.3s ease, opacity 0.2s ease;
   position: relative;
   user-select: none;
   background: none;
@@ -117,33 +117,41 @@
   cursor: pointer;
 }
 
-.brand-logo .petal-o {
+.brand-logo .lotus-brand {
+  color: inherit;
+}
+
+.brand-logo .petal-o,
+.lotus-brand .petal-o {
   position: relative;
   display: inline-block;
 }
 
-.brand-logo .petal-o::after {
+.brand-logo .petal-o::after,
+.lotus-brand .petal-o::after {
   content: '';
   position: absolute;
   left: 1px;
   right: 1px;
   bottom: -3px;
-  height: 3px;
+  height: 2.8px;
   border-radius: 99px;
   background: currentColor;
 }
 
 .topbar-wrap.on-purple .brand-logo {
-  color: var(--pink);
+  color: #ffffff;
 }
 
 .nav-pill-bar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   background: var(--nav-pill);
-  padding: 5px;
-  border-radius: 14px;
+  padding: 4px;
+  border-radius: 13px;
+  white-space: nowrap;
   transition: background 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -153,36 +161,44 @@
 }
 
 .nav-pill-btn {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 400;
   color: var(--ink);
   background: transparent;
   border: 0;
-  padding: 8px 14px;
-  border-radius: 10px;
+  padding: 7px 11px;
+  border-radius: 9px;
   transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+@media (min-width: 1360px) {
+  .nav-pill-btn {
+    font-size: 13px;
+    padding: 7.5px 13px;
+  }
 }
 
 .nav-pill-btn:hover {
   background: #ffffff;
-  color: var(--violet);
+  color: #7c3aed;
 }
 
 .nav-pill-btn.active {
-  background: #ffffff;
-  color: var(--violet);
-  font-weight: 500;
-  box-shadow: 0 2px 10px rgba(20, 18, 26, 0.06);
+  background: #f5f3ff;
+  color: #6d28d9;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.08);
 }
 
 .topbar-wrap.on-purple .nav-pill-btn.active {
-  background: var(--nav-pill);
-  color: var(--violet);
+  background: #f5f3ff;
+  color: #6d28d9;
 }
 
 /* ==================== SIGNATURE BUTTONS & TYPOGRAPHY ==================== */
@@ -489,6 +505,120 @@
   .stage-card {
     border-radius: 0;
   }
+}
+
+/* ==================== LUMINOUS LOTUS LOGIN ANIMATIONS ==================== */
+@keyframes lotusBreathe {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) scale(1.022);
+  }
+}
+
+@keyframes lotusBobSoft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes petalSwayLeft {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-3.2deg);
+  }
+}
+
+@keyframes petalSwayRight {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.62;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+@keyframes fireflyFloat {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(10px, -46px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    opacity: 0.58;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+}
+
+.lotus-breathe {
+  animation: lotusBreathe 5.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.lotus-bob-soft {
+  animation: lotusBobSoft 6.8s ease-in-out infinite;
+}
+
+.lotus-petal-left {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: petalSwayLeft 5.6s ease-in-out infinite;
+}
+
+.lotus-petal-right {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: petalSwayRight 5.6s ease-in-out infinite;
+}
+
+.lotus-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rippleExpand 5.4s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+.lotus-firefly {
+  animation: fireflyFloat var(--ff-dur, 7s) ease-in-out var(--ff-delay, 0s) infinite;
+}
+
+.lotus-aura-pulse {
+  animation: auraPulse 6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

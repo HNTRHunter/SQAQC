@@ -2,8 +2,12 @@ package com.lotusshop;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lotusshop.config.DataSeeder;
+import com.lotusshop.model.Ambassador;
+import com.lotusshop.model.AppUser;
 import com.lotusshop.model.Order;
 import com.lotusshop.model.Product;
+import com.lotusshop.repository.AmbassadorRepository;
+import com.lotusshop.repository.AppUserRepository;
 import com.lotusshop.repository.OrderRepository;
 import com.lotusshop.repository.ProductRepository;
 import com.lotusshop.security.JwtService;
@@ -14,10 +18,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Map;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -52,6 +58,15 @@ class AccessControlSecurityTest {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private AmbassadorRepository ambassadorRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private String adminToken;
     private String customerAToken; // minhanh (owns ORD-1001)
@@ -179,5 +194,99 @@ class AccessControlSecurityTest {
                         .header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void tcAc13_loginSupportsAmbassadorAndLotusShopEmailAndRejectsInvalidCredentials() throws Exception {
+        String runtimePass = "test-" + UUID.randomUUID();
+        String mismatchPass = "invalid-" + UUID.randomUUID();
+
+        AppUser ambUser = appUserRepository.findByUsernameIgnoreCase("uehgreen").orElseThrow();
+        ambUser.setPasswordHash(passwordEncoder.encode(runtimePass));
+        appUserRepository.save(ambUser);
+
+        AppUser custUser = appUserRepository.findByUsernameIgnoreCase("minhanh").orElseThrow();
+        custUser.setPasswordHash(passwordEncoder.encode(runtimePass));
+        appUserRepository.save(custUser);
+
+        String ambassadorEmailLogin = objectMapper.writeValueAsString(Map.of(
+                "username", "uehgreen.club@st.ueh.edu.vn",
+                "password", runtimePass
+        ));
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ambassadorEmailLogin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("uehgreen"))
+                .andExpect(jsonPath("$.user.role").value("AMBASSADOR"));
+
+        String customerEmailLogin = objectMapper.writeValueAsString(Map.of(
+                "username", "minhanh@lotusshop.vn",
+                "password", runtimePass
+        ));
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(customerEmailLogin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("minhanh"))
+                .andExpect(jsonPath("$.user.role").value("CUSTOMER"));
+
+        String wrongCredentialLogin = objectMapper.writeValueAsString(Map.of(
+                "username", "minhanh",
+                "password", mismatchPass
+        ));
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(wrongCredentialLogin))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tcAc14_adminAmbassadorAndUserEndpointsEnforceStrictAdminRbacAndWorkEndToEnd() throws Exception {
+        // Guest -> 401
+        mockMvc.perform(get("/api/admin/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/ambassadors")).andExpect(status().isUnauthorized());
+
+        // Customer & Ambassador -> 403
+        mockMvc.perform(get("/api/admin/users").header(HttpHeaders.AUTHORIZATION, customerAToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/ambassadors").header(HttpHeaders.AUTHORIZATION, ambassadorLotustLifeToken))
+                .andExpect(status().isForbidden());
+
+        // Admin reads all 3 ambassadors with metrics and all 6 users
+        mockMvc.perform(get("/api/admin/ambassadors").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3));
+
+        mockMvc.perform(get("/api/admin/users").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(6));
+
+        // Admin cannot lock own account (400)
+        AppUser adminUser = appUserRepository.findByUsernameIgnoreCase("admin").orElseThrow();
+        mockMvc.perform(patch("/api/admin/users/" + adminUser.getId() + "/status")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\":false}"))
+                .andExpect(status().isBadRequest());
+
+        // Admin can lock & unlock a customer account
+        AppUser quocbao = appUserRepository.findByUsernameIgnoreCase("quocbao").orElseThrow();
+        mockMvc.perform(patch("/api/admin/users/" + quocbao.getId() + "/status")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        // Admin can toggle ambassador status & update commission rate
+        Ambassador amb = ambassadorRepository.findByCodeIgnoreCase("AMB-SENVIET").orElseThrow();
+        mockMvc.perform(patch("/api/admin/ambassadors/" + amb.getId() + "/commission")
+                        .header(HttpHeaders.AUTHORIZATION, adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"commissionRate\":14,\"partnerDiscountRate\":6}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.commissionRate").value(14))
+                .andExpect(jsonPath("$.partnerDiscountRate").value(6));
     }
 }

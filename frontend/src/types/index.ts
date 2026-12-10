@@ -9,7 +9,14 @@ export type CustomerTab =
     | 'gift-service'
     | 'lookup'
     | 'profile';
-export type AdminTab = 'dashboard' | 'products' | 'orders' | 'gift-requests';
+export type AmbassadorTab = 'overview' | 'orders' | 'ecosystem' | 'b2a-impact' | 'curated';
+export type AdminTab =
+    | 'dashboard'
+    | 'products'
+    | 'orders'
+    | 'ambassadors'
+    | 'users'
+    | 'gift-requests';
 
 export type ProductCategory =
     | 'Trà & Dưỡng sinh'
@@ -226,6 +233,43 @@ export interface AuthUser {
   role: UserRole;
   phone: string | null;
   ambassadorCode: string | null;
+}
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  fullName: string;
+  role: UserRole;
+  phone: string | null;
+  ambassadorCode: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface AdminAmbassador {
+  id: number;
+  code: string;
+  name: string;
+  segment: string;
+  phone: string;
+  email: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  commissionRate: number;
+  partnerDiscountRate: number;
+  active: boolean;
+  createdAt: string;
+  totalReferredOrders: number;
+  completedOrdersCount: number;
+  pendingOrdersCount: number;
+  cancelledOrdersCount: number;
+  completedNetRevenue: number;
+  earnedCommission: number;
+  pendingCommission: number;
+  giftServiceCommission: number;
+  totalPayoutEligible: number;
+  giftRequestsCount: number;
+  tier: string;
 }
 
 export interface AuthTokenResponse {

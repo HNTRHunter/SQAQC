@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, ServerCrash } from 'lucide-react';
-import { api, getStoredToken, setStoredToken } from './api/client';
+import { Loader2, RefreshCw, ServerCrash } from 'lucide-react';
+import { api, getStoredToken, getStoredUser, setStoredToken, setStoredUser } from './api/client';
 import { ConfirmModal } from './components/ConfirmModal';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastContainer';
 import { AdminView } from './components/admin/AdminView';
 import { AmbassadorPortalView } from './components/ambassador/AmbassadorPortalView';
-import { AuthModal } from './components/auth/AuthModal';
+import { LoginScreen } from './components/auth/LoginScreen';
 import { RoleGuard } from './components/auth/RoleGuard';
 import { CartDrawer } from './components/customer/CartDrawer';
 import { CustomerView } from './components/customer/CustomerView';
 import { useCart } from './hooks/useCart';
 import {
+  AdminAmbassador,
   AdminTab,
+  AdminUser,
   Ambassador,
-  AppRole,
+  AmbassadorTab,
   AuthTokenResponse,
   AuthUser,
   CustomerTab,
@@ -26,31 +28,24 @@ import {
   ToastMessage,
   Voucher,
 } from './types';
-
-const VALID_CUSTOMER_TABS: CustomerTab[] = [
-  'store',
-  'products',
-  'ecosystem',
-  'b2a-impact',
-  'ambassadors',
-  'gift-service',
-  'lookup',
-  'profile',
-];
-
-function getInitialCustomerTab(): CustomerTab {
-  if (typeof window === 'undefined') return 'store';
-  const hash = window.location.hash.replace(/^#/, '') as CustomerTab;
-  return VALID_CUSTOMER_TABS.includes(hash) ? hash : 'store';
-}
+import {
+  buildAdminPath,
+  buildAmbassadorPath,
+  buildCustomerPath,
+  getDefaultPathForRole,
+  getZoneLabel,
+  parseCurrentLocation,
+  ResolvedRoute,
+} from './utils/rbacRouter';
 
 export function App() {
-  const [role, setRole] = useState<AppRole>('customer');
-  const [customerTab, setCustomerTab] = useState<CustomerTab>(getInitialCustomerTab);
-  const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
-
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [route, setRoute] = useState<ResolvedRoute>(() => parseCurrentLocation());
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() =>
+    getStoredToken() ? getStoredUser() : null
+  );
+  const [authInitializing, setAuthInitializing] = useState<boolean>(() =>
+    Boolean(getStoredToken())
+  );
 
   const [products, setProducts] = useState<Product[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
@@ -59,6 +54,8 @@ export function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [giftRequests, setGiftRequests] = useState<GiftSetRequest[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [adminAmbassadors, setAdminAmbassadors] = useState<AdminAmbassador[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [backendError, setBackendError] = useState<string | null>(null);
@@ -90,24 +87,84 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Restore JWT session on mount if present
+  const navigateTo = useCallback(
+    (path: string, options?: { replace?: boolean; scrollTop?: boolean }) => {
+      if (typeof window === 'undefined') return;
+      const currentFull = `${window.location.pathname}${window.location.hash}`;
+      if (currentFull !== path) {
+        if (options?.replace) {
+          window.history.replaceState(null, '', path);
+        } else {
+          window.history.pushState(null, '', path);
+        }
+      }
+      setRoute(parseCurrentLocation());
+      if (options?.scrollTop !== false) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    []
+  );
+
+  // Sync browser back/forward buttons & manual hash edits
   useEffect(() => {
-    if (!getStoredToken()) return;
+    const handleLocationChange = () => {
+      setRoute(parseCurrentLocation());
+    };
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, []);
+
+  // Restore & verify JWT session on mount against Backend /api/auth/me
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) {
+      setStoredUser(null);
+      setCurrentUser(null);
+      setAuthInitializing(false);
+      return;
+    }
     api
       .getMe()
-      .then((user) => setCurrentUser(user))
+      .then((user) => {
+        setStoredUser(user);
+        setCurrentUser(user);
+      })
       .catch(() => {
         setStoredToken(null);
+        setStoredUser(null);
         setCurrentUser(null);
+      })
+      .finally(() => {
+        setAuthInitializing(false);
       });
   }, []);
+
+  // Handle default redirects & unauthenticated /admin/* -> /login redirect
+  useEffect(() => {
+    if (authInitializing) return;
+    if (route.zone === 'root') {
+      if (currentUser) {
+        navigateTo(getDefaultPathForRole(currentUser.role), { replace: true });
+      } else {
+        navigateTo('/store', { replace: true });
+      }
+    } else if (route.zone === 'login' && currentUser) {
+      navigateTo(getDefaultPathForRole(currentUser.role), { replace: true });
+    } else if (route.zone === 'admin' && !currentUser) {
+      navigateTo('/login', { replace: true });
+    }
+  }, [authInitializing, route.zone, currentUser, navigateTo]);
 
   const loadAllData = useCallback(
     async (userOverride?: AuthUser | null) => {
       const activeUser = userOverride !== undefined ? userOverride : currentUser;
       try {
         setBackendError(null);
-        // [FIX AC-D02] Load public storefront catalog for everyone; load Admin operational data ONLY when signed in as ADMIN
         const [productsData, vouchersData, ambassadorsData] = await Promise.all([
           api.getProducts(),
           api.getVouchers(),
@@ -121,18 +178,25 @@ export function App() {
         );
 
         if (activeUser?.role === 'ADMIN') {
-          const [ordersData, giftData, summaryData] = await Promise.all([
-            api.getOrders(),
-            api.getGiftRequests(),
-            api.getDashboardSummary(),
-          ]);
+          const [ordersData, giftData, summaryData, adminAmbData, adminUsersData] =
+            await Promise.all([
+              api.getOrders(),
+              api.getGiftRequests(),
+              api.getDashboardSummary(),
+              api.getAdminAmbassadors(),
+              api.getAdminUsers(),
+            ]);
           setOrders(ordersData);
           setGiftRequests(giftData);
           setSummary(summaryData);
+          setAdminAmbassadors(adminAmbData);
+          setAdminUsers(adminUsersData);
         } else {
           setOrders([]);
           setGiftRequests([]);
           setSummary(null);
+          setAdminAmbassadors([]);
+          setAdminUsers([]);
         }
       } catch (err) {
         const msg =
@@ -148,62 +212,72 @@ export function App() {
   );
 
   useEffect(() => {
-    void loadAllData();
-  }, [loadAllData]);
+    if (!authInitializing) {
+      void loadAllData(currentUser);
+    }
+  }, [authInitializing, currentUser, loadAllData]);
 
   // Auto-reconnect smoothly once Spring Boot finishes starting on port 8080
   useEffect(() => {
     if (!backendError) return;
     const timer = window.setTimeout(() => {
-      void loadAllData();
+      void loadAllData(currentUser);
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [backendError, loadAllData]);
+  }, [backendError, currentUser, loadAllData]);
 
   const handleAuthenticated = (auth: AuthTokenResponse) => {
     setStoredToken(auth.token);
+    setStoredUser(auth.user);
     setCurrentUser(auth.user);
-    if (auth.user.role === 'ADMIN') {
-      setRole('admin');
-    } else if (auth.user.role === 'AMBASSADOR') {
-      setRole('ambassador');
-    } else {
-      setRole('customer');
-    }
+    setLoading(true);
+    const defaultPath = getDefaultPathForRole(auth.user.role);
+    navigateTo(defaultPath, { replace: true });
     void loadAllData(auth.user);
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     setStoredToken(null);
+    setStoredUser(null);
     setCurrentUser(null);
     setOrders([]);
     setGiftRequests([]);
     setSummary(null);
-    setRole('customer');
-    notify('info', 'Đã đăng xuất', 'Phiên làm việc JWT đã được xóa an toàn.');
-  };
+    setAdminAmbassadors([]);
+    setAdminUsers([]);
+    setCartOpen(false);
+    navigateTo('/login', { replace: true });
+    notify('info', 'Đã đăng xuất', 'Phiên đăng nhập đã kết thúc an toàn.');
+  }, [navigateTo, notify]);
 
-  // Sync URL hash for customer pages (#products, #ecosystem, etc.)
-  useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace(/^#/, '') as CustomerTab;
-      if (VALID_CUSTOMER_TABS.includes(hash)) {
-        setRole('customer');
-        setCustomerTab(hash);
-      }
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  const handleCustomerTabChange = useCallback(
+    (nextTab: CustomerTab) => {
+      navigateTo(buildCustomerPath(nextTab));
+    },
+    [navigateTo]
+  );
 
-  const handleCustomerTabChange = useCallback((nextTab: CustomerTab) => {
-    setRole('customer');
-    setCustomerTab(nextTab);
-    if (typeof window !== 'undefined' && window.location.hash !== `#${nextTab}`) {
-      window.history.replaceState(null, '', `#${nextTab}`);
+  const handleAmbassadorTabChange = useCallback(
+    (nextTab: AmbassadorTab) => {
+      navigateTo(buildAmbassadorPath(nextTab));
+    },
+    [navigateTo]
+  );
+
+  const handleAdminTabChange = useCallback(
+    (nextTab: AdminTab) => {
+      navigateTo(buildAdminPath(nextTab));
+    },
+    [navigateTo]
+  );
+
+  const handleGoValidHome = useCallback(() => {
+    if (currentUser) {
+      navigateTo(getDefaultPathForRole(currentUser.role));
+    } else {
+      navigateTo('/store');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [currentUser, navigateTo]);
 
   const cart = useCart(products);
 
@@ -239,44 +313,123 @@ export function App() {
   };
 
   const handleGoToLookupWithPhone = (phone: string) => {
-    setRole('customer');
-    setCustomerTab('lookup');
     setLookupInitialPhone(phone);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo(buildCustomerPath('lookup'));
   };
 
+  const handleCopyReferralCode = useCallback(
+    (code: string) => {
+      void navigator.clipboard?.writeText(code);
+      notify(
+        'success',
+        `Đã sao chép mã ${code}`,
+        'Chia sẻ mã này để khách hàng nhận ưu đãi đối tác và ghi nhận hoa hồng.'
+      );
+    },
+    [notify]
+  );
+
+  // 1. Brief splash loader while verifying existing JWT token on page reload / direct URL entry
+  if (authInitializing) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f7f7f9]">
+        <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 text-sm font-medium text-[#14121a] shadow-sm">
+          <Loader2 className="h-5 w-5 animate-spin text-[#5e27f7]" />
+          <span>Đang xác thực phiên làm việc LotusShop...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Full Split-Screen Login View (also handles unauthenticated /admin/*)
+  if (route.zone === 'login' || (route.zone === 'admin' && !currentUser)) {
+    return (
+      <>
+        <LoginScreen
+          onAuthenticated={handleAuthenticated}
+          onBackToStore={() => navigateTo('/store')}
+          notify={notify}
+        />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  // 3. Full-Width Horizontal Top Navbar Admin Console strictly for ADMIN on /admin/*
+  if (route.zone === 'admin' && currentUser?.role === 'ADMIN') {
+    return (
+      <>
+        <AdminView
+          activeTab={route.adminTab}
+          onTabChange={handleAdminTabChange}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onRequestReset={() => setResetModalOpen(true)}
+          isResetting={resetting}
+          backendError={backendError}
+          summary={summary}
+          products={products}
+          orders={orders}
+          ambassadors={adminAmbassadors}
+          users={adminUsers}
+          giftRequests={giftRequests}
+          loading={loading}
+          onDataChanged={() => loadAllData()}
+          notify={notify}
+        />
+
+        <ConfirmModal
+          open={resetModalOpen}
+          title="Khôi phục Dữ liệu Mẫu LotusShop?"
+          description="Thao tác dành riêng cho Admin: khôi phục 8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 dự án Set Quà và 6 tài khoản mẫu ban đầu."
+          confirmText="Reset Dữ liệu Mẫu"
+          cancelText="Hủy bỏ"
+          variant="primary"
+          isLoading={resetting}
+          onConfirm={handleConfirmResetSeed}
+          onCancel={() => setResetModalOpen(false)}
+        />
+
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  // 4. Customer / Ambassador Stage & Strict RBAC Route Guard for Cross-Role Access Attempts
   return (
     <div className="lotus-outer-shell">
       <div className="stage-card" id="top">
         <Navbar
-          role={role}
-          onRoleChange={(nextRole) => {
-            setRole(nextRole);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          customerTab={customerTab}
-          onCustomerTabChange={handleCustomerTabChange}
           currentUser={currentUser}
-          onOpenAuth={() => setAuthModalOpen(true)}
+          customerTab={route.customerTab}
+          onCustomerTabChange={handleCustomerTabChange}
+          ambassadorTab={route.ambassadorTab}
+          onAmbassadorTabChange={handleAmbassadorTabChange}
+          adminTab={route.adminTab}
+          onAdminTabChange={handleAdminTabChange}
+          onGoHome={handleGoValidHome}
+          onOpenAuth={() => navigateTo('/login')}
           onLogout={handleLogout}
           cartCount={cart.totalQuantity}
           onOpenCart={() => setCartOpen(true)}
           onRequestReset={() => setResetModalOpen(true)}
           isResetting={resetting}
           selectedAmbassador={selectedAmbassador}
+          onCopyReferralCode={handleCopyReferralCode}
         />
 
-        <main className="px-[clamp(18px,4vw,52px)] pt-2">
+        <main className="px-[clamp(16px,3.2vw,44px)] pt-2">
           {backendError && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-[#fbc7de] bg-[#ffeef5] p-4 text-[#14121a]">
               <div className="flex items-start gap-3">
                 <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-[#ff559d]" />
                 <div className="text-sm">
                   <p className="font-semibold text-[#14121a]">
-                    Chưa kết nối được với API Backend &amp; Cơ sở dữ liệu Lotus Shop
+                    Chưa kết nối được với API Backend &amp; Cơ sở dữ liệu LotusShop
                   </p>
                   <p className="mt-0.5 text-xs text-[#6f6d78]">
-                    {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 (MariaDB hoặc H2).
+                    {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 (MariaDB hoặc
+                    H2).
                   </p>
                 </div>
               </div>
@@ -286,7 +439,7 @@ export function App() {
                   setLoading(true);
                   void loadAllData();
                 }}
-                className="btn-dark-pill !py-2 !px-4 !text-xs"
+                className="btn-dark-pill !px-4 !py-2 !text-xs"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Thử kết nối lại</span>
@@ -294,53 +447,71 @@ export function App() {
             </div>
           )}
 
-          {role === 'customer' && (
-            <CustomerView
-              activeTab={customerTab}
-              onTabChange={handleCustomerTabChange}
-              products={products}
-              vouchers={vouchers}
-              ambassadors={ambassadors}
-              selectedAmbassador={selectedAmbassador}
-              onSelectAmbassador={setSelectedAmbassador}
-              loadingProducts={loading}
-              search={search}
-              onSearchChange={setSearch}
-              category={category}
-              onCategoryChange={setCategory}
-              sort={sort}
-              onSortChange={setSort}
-              cartItems={cart.items}
-              onAddToCart={handleAddToCart}
-              onOpenCart={() => setCartOpen(true)}
-              lookupInitialPhone={lookupInitialPhone}
-              currentUser={currentUser}
-              onRequestLogin={() => setAuthModalOpen(true)}
-              onOpenAmbassadorPortal={() => setRole('ambassador')}
-              onOrderCancelled={() => loadAllData()}
-              onGiftRequestCreated={() => loadAllData()}
-              notify={notify}
-            />
-          )}
-
-          {role === 'ambassador' && (
-            <div className="py-6">
-              <RoleGuard
-                allowedRoles={['AMBASSADOR', 'ADMIN']}
+          {/* Zone 1: Customer Storefront (Guest & CUSTOMER only; blocks AMBASSADOR and ADMIN) */}
+          {(route.zone === 'customer' || route.zone === 'root') &&
+            (!currentUser || currentUser.role === 'CUSTOMER' ? (
+              <CustomerView
+                activeTab={route.customerTab}
+                onTabChange={handleCustomerTabChange}
+                products={products}
+                vouchers={vouchers}
+                ambassadors={ambassadors}
+                selectedAmbassador={selectedAmbassador}
+                onSelectAmbassador={setSelectedAmbassador}
+                loadingProducts={loading}
+                search={search}
+                onSearchChange={setSearch}
+                category={category}
+                onCategoryChange={setCategory}
+                sort={sort}
+                onSortChange={setSort}
+                cartItems={cart.items}
+                onAddToCart={handleAddToCart}
+                onOpenCart={() => setCartOpen(true)}
+                lookupInitialPhone={lookupInitialPhone}
                 currentUser={currentUser}
-                title="Portal Đại sứ Thương hiệu B2A2C"
-                description="Vui lòng đăng nhập bằng tài khoản Đại sứ (VD: uehgreen, thaolien, minhkhoa) để theo dõi doanh số, đơn hàng giới thiệu và đối soát quỹ hoa hồng thời gian thực."
-                onRequestLogin={() => setAuthModalOpen(true)}
+                onRequestLogin={() => navigateTo('/login')}
+                onOpenAmbassadorPortal={() => navigateTo('/ambassador')}
+                onOrderCancelled={() => loadAllData()}
+                onGiftRequestCreated={() => loadAllData()}
+                notify={notify}
+              />
+            ) : (
+              <div className="py-4">
+                <RoleGuard
+                  allowedRoles={['CUSTOMER']}
+                  currentUser={currentUser}
+                  targetAreaLabel={getZoneLabel('customer')}
+                  attemptedPath={route.rawPath}
+                  onGoToValidHome={handleGoValidHome}
+                  onRequestLogin={() => navigateTo('/login')}
+                  onLogoutAndSwitch={handleLogout}
+                >
+                  {null}
+                </RoleGuard>
+              </div>
+            ))}
+
+          {/* Zone 2: Ambassador B2A Portal (Strictly AMBASSADOR only) */}
+          {route.zone === 'ambassador' && (
+            <div className="py-4">
+              <RoleGuard
+                allowedRoles={['AMBASSADOR']}
+                currentUser={currentUser}
+                targetAreaLabel={getZoneLabel('ambassador')}
+                attemptedPath={route.rawPath}
+                onGoToValidHome={handleGoValidHome}
+                onRequestLogin={() => navigateTo('/login')}
+                onLogoutAndSwitch={handleLogout}
               >
                 {currentUser && (
                   <AmbassadorPortalView
+                    activeTab={route.ambassadorTab}
+                    onTabChange={handleAmbassadorTabChange}
                     ambassadors={ambassadors}
+                    products={products}
+                    vouchers={vouchers}
                     currentUser={currentUser}
-                    onOpenStorefrontAsCustomer={(amb) => {
-                      setSelectedAmbassador(amb);
-                      setRole('customer');
-                      setCustomerTab('products');
-                    }}
                     notify={notify}
                   />
                 )}
@@ -348,165 +519,202 @@ export function App() {
             </div>
           )}
 
-          {role === 'admin' && (
-            <div className="py-6">
+          {/* Zone 3: Admin Route Guard when CUSTOMER or AMBASSADOR attempts to enter /admin/* */}
+          {route.zone === 'admin' && (
+            <div className="py-4">
               <RoleGuard
                 allowedRoles={['ADMIN']}
                 currentUser={currentUser}
-                title="Khu vực Quản trị Vận hành Lotus Shop (Business Core)"
-                description="Chức năng phân tích doanh thu nâng cao, kho sản phẩm Sen, điều phối đơn hàng và duyệt dự án Set Quà yêu cầu quyền Quản trị viên (ADMIN)."
-                onRequestLogin={() => setAuthModalOpen(true)}
+                targetAreaLabel={getZoneLabel('admin')}
+                attemptedPath={route.rawPath}
+                onGoToValidHome={handleGoValidHome}
+                onRequestLogin={() => navigateTo('/login')}
+                onLogoutAndSwitch={handleLogout}
               >
-                <AdminView
-                  activeTab={adminTab}
-                  onTabChange={setAdminTab}
-                  summary={summary}
-                  products={products}
-                  orders={orders}
-                  giftRequests={giftRequests}
-                  loading={loading}
-                  onDataChanged={() => loadAllData()}
-                  notify={notify}
-                />
+                {null}
+              </RoleGuard>
+            </div>
+          )}
+
+          {/* Unknown / Invalid Route Guard */}
+          {route.zone === 'unknown' && (
+            <div className="py-4">
+              <RoleGuard
+                allowedRoles={[]}
+                currentUser={currentUser}
+                targetAreaLabel="Đường dẫn không hợp lệ hoặc bị hạn chế"
+                attemptedPath={route.rawPath}
+                onGoToValidHome={handleGoValidHome}
+                onRequestLogin={() => navigateTo('/login')}
+                onLogoutAndSwitch={handleLogout}
+              >
+                {null}
               </RoleGuard>
             </div>
           )}
         </main>
 
-        {/* Minimal Footer matching Sample Dribbble UI */}
-        <footer className="mt-16 border-t border-[#ecebf0] px-[clamp(18px,4vw,52px)] pt-8">
+        {/* Role-Aware Minimal Footer */}
+        <footer className="mt-16 border-t border-[#ecebf0] px-[clamp(16px,3.2vw,44px)] pt-8">
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] text-[#14121a]">
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('store')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Khám phá &amp; Phân tích
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('products')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Cửa hàng Sen
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('ecosystem')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Hệ sinh thái B2A2C
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('ambassadors')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Đại sứ &amp; KH
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('gift-service')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Set Quà Thiết Kế
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('lookup')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Tra cứu đơn
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCustomerTabChange('profile')}
-                className="transition hover:text-[#5e27f7]"
-              >
-                Hồ sơ khách hàng
-              </button>
-            </div>
+            {(!currentUser || currentUser.role === 'CUSTOMER') && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#111827]">
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('store')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Khám phá
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('products')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Cửa hàng Sen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('gift-service')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Set Quà
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('lookup')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Tra cứu đơn
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('profile')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Hồ sơ khách hàng
+                </button>
+              </div>
+            )}
 
-            <div className="flex items-center gap-4 text-[#14121a]" aria-label="Mạng xã hội Lotus Shop">
-              <a
-                href="#top"
-                aria-label="Facebook"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z" />
-                </svg>
-              </a>
-              <a
-                href="#top"
-                aria-label="X"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-              <a
-                href="#top"
-                aria-label="Instagram"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
-                  <circle cx="12" cy="12" r="4.2" />
-                  <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
-                </svg>
-              </a>
-              <a
-                href="#top"
-                aria-label="LinkedIn"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 3A2 2 0 0 1 21 5v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                </svg>
-              </a>
+            {currentUser?.role === 'AMBASSADOR' && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#14121a]">
+                <button
+                  type="button"
+                  onClick={() => handleAmbassadorTabChange('overview')}
+                  className="transition hover:text-[#c81e68]"
+                >
+                  Hoa hồng &amp; Giới thiệu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAmbassadorTabChange('orders')}
+                  className="transition hover:text-[#c81e68]"
+                >
+                  Đơn giới thiệu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAmbassadorTabChange('ecosystem')}
+                  className="transition hover:text-[#c81e68]"
+                >
+                  Hệ sinh thái B2A2C
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAmbassadorTabChange('b2a-impact')}
+                  className="transition hover:text-[#c81e68]"
+                >
+                  Hiệu quả B2A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAmbassadorTabChange('curated')}
+                  className="transition hover:text-[#c81e68]"
+                >
+                  Góc Tuyển Chọn
+                </button>
+              </div>
+            )}
+
+            {currentUser?.role === 'ADMIN' && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-[#111827]">
+                <button
+                  type="button"
+                  onClick={() => handleAdminTabChange('dashboard')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Tổng quan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminTabChange('products')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Sản phẩm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminTabChange('orders')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Đơn hàng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminTabChange('ambassadors')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Đại sứ &amp; Hoa hồng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminTabChange('users')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Người dùng &amp; Quyền
+                </button>
+              </div>
+            )}
+
+            <div className="text-[12px] text-[#6f6d78]">
+              Phân quyền bảo mật JWT RBAC • 3 Vai trò độc lập
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#6f6d78]">
             <span>
-              <strong className="font-medium text-[#14121a]">lotus shop</strong> — Hệ sinh thái Thương mại Sen &amp; Đại sứ B2A2C (Release v2.0 Production)
+              <strong className="font-medium text-[#14121a]">LotusShop</strong> — Hệ sinh thái
+              Thương mại Sản phẩm Sen &amp; Thiên nhiên (B2A2C)
             </span>
             <span>Tinh hoa Sen Việt • Sản phẩm thuần thiên nhiên &amp; Quà tặng thiết kế riêng</span>
           </div>
         </footer>
       </div>
 
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cart.items}
-        products={products}
-        vouchers={vouchers}
-        ambassadors={ambassadors}
-        selectedAmbassador={selectedAmbassador}
-        onSelectAmbassador={setSelectedAmbassador}
-        subtotal={cart.subtotal}
-        onUpdateQty={cart.updateQuantity}
-        onRemoveItem={cart.removeItem}
-        onClearCart={cart.clearCart}
-        onOrderCreated={() => loadAllData()}
-        onGoToLookupWithPhone={handleGoToLookupWithPhone}
-        notify={notify}
-      />
-
-      <AuthModal
-        open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-        notify={notify}
-      />
+      {(!currentUser || currentUser.role === 'CUSTOMER') && (
+        <CartDrawer
+          open={cartOpen}
+          onClose={() => setCartOpen(false)}
+          items={cart.items}
+          products={products}
+          vouchers={vouchers}
+          ambassadors={ambassadors}
+          selectedAmbassador={selectedAmbassador}
+          onSelectAmbassador={setSelectedAmbassador}
+          subtotal={cart.subtotal}
+          onUpdateQty={cart.updateQuantity}
+          onRemoveItem={cart.removeItem}
+          onClearCart={cart.clearCart}
+          onOrderCreated={() => loadAllData()}
+          onGoToLookupWithPhone={handleGoToLookupWithPhone}
+          notify={notify}
+        />
+      )}
 
       <ConfirmModal
         open={resetModalOpen}
-        title="Khôi phục Dữ liệu Mẫu Lotus Shop v2.0?"
+        title="Khôi phục Dữ liệu Mẫu LotusShop?"
         description="Thao tác dành riêng cho Admin: khôi phục 8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 dự án Set Quà và 6 tài khoản mẫu ban đầu."
         confirmText="Reset Dữ liệu Mẫu"
         cancelText="Hủy bỏ"

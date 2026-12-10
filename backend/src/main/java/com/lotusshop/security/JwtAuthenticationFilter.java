@@ -1,5 +1,7 @@
 package com.lotusshop.security;
 
+import com.lotusshop.model.AppUser;
+import com.lotusshop.repository.AppUserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -25,10 +27,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
+    private final AppUserRepository appUserRepository;
     private final RestSecurityErrorHandler securityErrorHandler;
 
-    public JwtAuthenticationFilter(JwtService jwtService, RestSecurityErrorHandler securityErrorHandler) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            AppUserRepository appUserRepository,
+            RestSecurityErrorHandler securityErrorHandler
+    ) {
         this.jwtService = jwtService;
+        this.appUserRepository = appUserRepository;
         this.securityErrorHandler = securityErrorHandler;
     }
 
@@ -46,10 +54,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String username = claims.getSubject();
                 String role = claims.get("role", String.class);
                 if (username != null && role != null) {
+                    AppUser dbUser = appUserRepository.findByUsernameIgnoreCase(username).orElse(null);
+                    if (dbUser == null || !dbUser.isActive()) {
+                        log.warn("[AUDIT-JWT] Rejected token for inactive or unknown user '{}' on {} {}",
+                                username, request.getMethod(), request.getRequestURI());
+                        SecurityContextHolder.clearContext();
+                        securityErrorHandler.commence(
+                                request,
+                                response,
+                                new BadCredentialsException("Tài khoản đã bị khóa hoặc không còn tồn tại")
+                        );
+                        return;
+                    }
+                    String effectiveRole = dbUser.getRole().name();
                     var auth = new UsernamePasswordAuthenticationToken(
-                            username,
+                            dbUser.getUsername(),
                             null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                            List.of(new SimpleGrantedAuthority("ROLE_" + effectiveRole))
                     );
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }

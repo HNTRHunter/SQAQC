@@ -7,6 +7,7 @@ import com.lotusshop.dto.AuthUserResponse;
 import com.lotusshop.exception.BusinessException;
 import com.lotusshop.model.AppUser;
 import com.lotusshop.model.UserRole;
+import com.lotusshop.repository.AmbassadorRepository;
 import com.lotusshop.repository.AppUserRepository;
 import com.lotusshop.security.JwtService;
 import jakarta.validation.Valid;
@@ -32,32 +33,35 @@ public class AuthController {
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AppUserRepository appUserRepository;
+    private final AmbassadorRepository ambassadorRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public AuthController(
             AppUserRepository appUserRepository,
+            AmbassadorRepository ambassadorRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService
     ) {
         this.appUserRepository = appUserRepository;
+        this.ambassadorRepository = ambassadorRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
     @PostMapping("/login")
     public ResponseEntity<AuthTokenResponse> login(@Valid @RequestBody AuthLoginRequest request) {
-        String normalizedUsername = request.username().trim().toLowerCase(Locale.ROOT);
-        AppUser user = appUserRepository.findByUsernameIgnoreCase(normalizedUsername)
+        String normalizedInput = request.username().trim().toLowerCase(Locale.ROOT);
+        AppUser user = resolveUserByUsernameOrEmail(normalizedInput)
                 .filter(AppUser::isActive)
                 .orElseThrow(() -> {
-                    log.warn("[AUDIT-LOGIN-FAIL] Unknown or inactive username '{}'", normalizedUsername);
-                    return new BadCredentialsException("Tên đăng nhập hoặc mật khẩu không chính xác");
+                    log.warn("[AUDIT-LOGIN-FAIL] Unknown or inactive identifier '{}'", normalizedInput);
+                    return new BadCredentialsException("Email/tên đăng nhập hoặc mật khẩu không chính xác");
                 });
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            log.warn("[AUDIT-LOGIN-FAIL] Invalid password for username '{}'", normalizedUsername);
-            throw new BadCredentialsException("Tên đăng nhập hoặc mật khẩu không chính xác");
+            log.warn("[AUDIT-LOGIN-FAIL] Invalid password for username '{}'", user.getUsername());
+            throw new BadCredentialsException("Email/tên đăng nhập hoặc mật khẩu không chính xác");
         }
 
         String token = jwtService.generateToken(
@@ -100,5 +104,24 @@ public class AuthController {
         AppUser user = appUserRepository.findByUsernameIgnoreCase(authentication.getName())
                 .orElseThrow(() -> new BadCredentialsException("Không tìm thấy phiên đăng nhập"));
         return ResponseEntity.ok(AuthUserResponse.from(user));
+    }
+
+    private java.util.Optional<AppUser> resolveUserByUsernameOrEmail(String identifier) {
+        var direct = appUserRepository.findByUsernameIgnoreCase(identifier);
+        if (direct.isPresent()) {
+            return direct;
+        }
+        if (identifier.contains("@")) {
+            var byAmbassadorEmail = ambassadorRepository.findByEmailIgnoreCase(identifier)
+                    .flatMap(amb -> appUserRepository.findByAmbassadorCodeIgnoreCase(amb.getCode()));
+            if (byAmbassadorEmail.isPresent()) {
+                return byAmbassadorEmail;
+            }
+            if (identifier.endsWith("@lotusshop.vn")) {
+                String localPart = identifier.substring(0, identifier.indexOf('@'));
+                return appUserRepository.findByUsernameIgnoreCase(localPart);
+            }
+        }
+        return java.util.Optional.empty();
     }
 }
