@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AmbassadorCustomerPage } from '../../pages/AmbassadorCustomerPage';
+import { B2AImpactPage } from '../../pages/B2AImpactPage';
 import { EcosystemPage } from '../../pages/EcosystemPage';
 import { ProductsPage } from '../../pages/ProductsPage';
 import {
@@ -10,7 +12,6 @@ import {
   SortOption,
   Voucher,
 } from '../../types';
-import { AmbassadorShowcase } from './AmbassadorShowcase';
 import { CustomGiftRequestView } from './CustomGiftRequestView';
 import { LotusDribbbleLanding } from './LotusDribbbleLanding';
 import { OrderLookup } from './OrderLookup';
@@ -146,14 +147,15 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         />
       )}
 
-      {activeTab === 'ambassadors' && (
-        <AmbassadorShowcase
-          ambassadors={ambassadors}
+      {activeTab === 'b2a-impact' && (
+        <B2AImpactPage
           products={products}
+          ambassadors={ambassadors}
+          vouchers={vouchers}
           selectedAmbassador={selectedAmbassador}
-          onSelectAmbassador={(amb, openCurated) => {
+          onSelectAmbassador={(amb, openProducts) => {
             onSelectAmbassador(amb);
-            if (openCurated) {
+            if (openProducts) {
               setOnlyAmbassadorCurated(true);
               onTabChange('products');
               notify(
@@ -163,10 +165,39 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               );
             }
           }}
-          onGoToGiftServiceWithAmbassador={(amb) => {
-            onSelectAmbassador(amb);
-            onTabChange('gift-service');
+          onJumpToCategory={(cat) => {
+            onCategoryChange(cat);
+            onTabChange('products');
           }}
+          onNavigateTab={onTabChange}
+          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
+          notify={notify}
+        />
+      )}
+
+      {activeTab === 'ambassadors' && (
+        <AmbassadorCustomerPage
+          ambassadors={ambassadors}
+          products={products}
+          vouchers={vouchers}
+          cart={cartItems}
+          selectedAmbassador={selectedAmbassador}
+          onSelectAmbassador={(amb, openStore) => {
+            onSelectAmbassador(amb);
+            if (openStore) {
+              setOnlyAmbassadorCurated(true);
+              onTabChange('products');
+              notify(
+                'info',
+                `Đã kích hoạt Góc Đại sứ ${amb.code}`,
+                `Giỏ hàng tự động áp dụng ưu đãi đối tác -${amb.partnerDiscountRate}% từ ${amb.name}.`
+              );
+            }
+          }}
+          onAddToCart={onAddToCart}
+          onNavigateTab={onTabChange}
+          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
+          notify={notify}
         />
       )}
 
