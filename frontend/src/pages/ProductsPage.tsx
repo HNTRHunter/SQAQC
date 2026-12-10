@@ -81,6 +81,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [onlyInStock, setOnlyInStock] = useState(false);
+  const [priceRange, setPriceRange] = useState<'all' | 'under_500k' | '500k_1m' | 'over_1m'>('all');
   const [stockSortActive, setStockSortActive] = useState(false);
   const [spotlightId, setSpotlightId] = useState<number | null>(null);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
@@ -140,7 +141,12 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       const ambMatch =
         !onlyAmbassadorCurated || !selectedAmbassador || curatedSet.has(p.id);
       const stockMatch = !onlyInStock || p.stock > 0;
-      return catMatch && searchMatch && ambMatch && stockMatch;
+      const priceMatch =
+        priceRange === 'all' ||
+        (priceRange === 'under_500k' && p.price < 500000) ||
+        (priceRange === '500k_1m' && p.price >= 500000 && p.price <= 1000000) ||
+        (priceRange === 'over_1m' && p.price > 1000000);
+      return catMatch && searchMatch && ambMatch && stockMatch && priceMatch;
     });
 
     if (effectiveSort === 'price_asc') {
@@ -153,7 +159,16 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       return [...list].sort((a, b) => b.stock - a.stock);
     }
     return list;
-  }, [products, search, category, effectiveSort, selectedAmbassador, onlyAmbassadorCurated, onlyInStock]);
+  }, [
+    products,
+    search,
+    category,
+    effectiveSort,
+    selectedAmbassador,
+    onlyAmbassadorCurated,
+    onlyInStock,
+    priceRange,
+  ]);
 
   const relatedProducts = useMemo(() => {
     if (!detailProduct) return [];
@@ -182,6 +197,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     onSearchChange('');
     onCategoryChange('Tất cả');
     setOnlyInStock(false);
+    setPriceRange('all');
     setStockSortActive(false);
     onSortChange('default');
     onToggleAmbassadorCurated(false);
@@ -191,6 +207,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
     Boolean(search) ||
     category !== 'Tất cả' ||
     onlyInStock ||
+    priceRange !== 'all' ||
     onlyAmbassadorCurated ||
     effectiveSort !== 'default';
 
@@ -203,7 +220,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-[#5e27f7] shadow-sm">
               <Flower2 className="h-3.5 w-3.5 text-[#ff559d]" />
-              <span>Cửa hàng Sen &amp; Thiên nhiên • MariaDB Realtime</span>
+              <span>Cửa hàng Sen &amp; Thiên nhiên • Thuần Tự Nhiên</span>
             </div>
 
             <h1 className="mt-4 font-display text-[clamp(32px,4.5vw,56px)] font-light leading-[1.12] tracking-[-1.8px] text-[#14121a]">
@@ -222,7 +239,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffce2b] px-3.5 py-1.5 text-xs font-medium text-[#14121a]">
                 <Sparkles className="h-3.5 w-3.5" />
-                {products.length} sản phẩm trong DB
+                {products.length} sản phẩm tuyển chọn
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff6bab] px-3.5 py-1.5 text-xs font-medium text-white">
                 <PackageCheck className="h-3.5 w-3.5" />
@@ -299,6 +316,21 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                     {activeSpotlight.description ||
                       getCategoryEditorialMeta(activeSpotlight.category).highlight}
                   </p>
+
+                  {/* Pesto-inspired Botanical Notes & Stock Pill */}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {getCategoryEditorialMeta(activeSpotlight.category).notes.map((note) => (
+                      <span
+                        key={note}
+                        className="rounded-full bg-[#f7f7f9] px-2.5 py-0.5 text-[11px] font-medium text-[#5e27f7] ring-1 ring-[#ecebf0]"
+                      >
+                        {note}
+                      </span>
+                    ))}
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200/70">
+                      Còn {activeSpotlight.stock} SP
+                    </span>
+                  </div>
 
                   <div className="mt-3.5 flex items-center gap-2">
                     <button
@@ -421,7 +453,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       )}
 
       {/* 3. Filter & Toolbar Panel */}
-      <section id="products-gallery" className="scroll-mt-24 space-y-6">
+      <section id="products-gallery" className="scroll-mt-36 space-y-6">
         <div className="rounded-[26px] bg-[#f7f7f9] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
@@ -536,6 +568,35 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   >
                     {count}
                   </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Price Range Filter Pills */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-[#6f6d78]">Khoảng giá:</span>
+            {(
+              [
+                { id: 'all', label: 'Mọi mức giá' },
+                { id: 'under_500k', label: 'Dưới 500K' },
+                { id: '500k_1m', label: '500K – 1 Triệu' },
+                { id: 'over_1m', label: 'Trên 1 Triệu' },
+              ] as const
+            ).map((range) => {
+              const active = priceRange === range.id;
+              return (
+                <button
+                  key={range.id}
+                  type="button"
+                  onClick={() => setPriceRange(range.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? 'bg-[#5e27f7] text-white shadow-sm'
+                      : 'border border-[#e2e1e8] bg-white text-[#6f6d78] hover:border-[#5e27f7] hover:text-[#14121a]'
+                  }`}
+                >
+                  {range.label}
                 </button>
               );
             })}

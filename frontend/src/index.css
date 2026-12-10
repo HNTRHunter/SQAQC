@@ -83,7 +83,7 @@
   position: sticky;
   top: 0;
   z-index: 45;
-  padding: clamp(14px, 2vw, 24px) clamp(18px, 4vw, 52px);
+  padding: 12px clamp(18px, 4vw, 52px);
   transition: background 0.35s ease, backdrop-filter 0.35s ease, border-color 0.35s ease;
   border-bottom: 1px solid transparent;
 }

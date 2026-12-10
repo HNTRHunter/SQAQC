@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AmbassadorCustomerPage } from '../../pages/AmbassadorCustomerPage';
 import { B2AImpactPage } from '../../pages/B2AImpactPage';
+import { CustomerProfilePage } from '../../pages/CustomerProfilePage';
 import { EcosystemPage } from '../../pages/EcosystemPage';
 import { ProductsPage } from '../../pages/ProductsPage';
 import {
@@ -64,6 +65,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   onSortChange,
   cartItems,
   onAddToCart,
+  onOpenCart,
   lookupInitialPhone,
   currentUser,
   onRequestLogin,
@@ -216,6 +218,22 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           currentUser={currentUser}
           onRequestLogin={onRequestLogin}
           onOrderCancelled={onOrderCancelled}
+          notify={notify}
+        />
+      )}
+
+      {activeTab === 'profile' && (
+        <CustomerProfilePage
+          currentUser={currentUser ?? null}
+          products={products}
+          vouchers={vouchers}
+          selectedAmbassador={selectedAmbassador}
+          cartItems={cartItems}
+          onRequestLogin={onRequestLogin}
+          onAddToCart={onAddToCart}
+          onOpenCart={onOpenCart}
+          onOrderCancelled={onOrderCancelled}
+          onNavigateTab={onTabChange}
           notify={notify}
         />
       )}

@@ -7,7 +7,8 @@ export type CustomerTab =
     | 'b2a-impact'
     | 'ambassadors'
     | 'gift-service'
-    | 'lookup';
+    | 'lookup'
+    | 'profile';
 export type AdminTab = 'dashboard' | 'products' | 'orders' | 'gift-requests';
 
 export type ProductCategory =

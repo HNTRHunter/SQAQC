@@ -35,6 +35,7 @@ const VALID_CUSTOMER_TABS: CustomerTab[] = [
   'ambassadors',
   'gift-service',
   'lookup',
+  'profile',
 ];
 
 function getInitialCustomerTab(): CustomerTab {
@@ -418,6 +419,13 @@ export function App() {
               >
                 Tra cứu đơn
               </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('profile')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Hồ sơ khách hàng
+              </button>
             </div>
 
             <div className="flex items-center gap-4 text-[#14121a]" aria-label="Mạng xã hội Lotus Shop">
@@ -466,7 +474,7 @@ export function App() {
             <span>
               <strong className="font-medium text-[#14121a]">lotus shop</strong> — Hệ sinh thái Thương mại Sen &amp; Đại sứ B2A2C (Release v2.0 Production)
             </span>
-            <span>Spring Boot 3 • Spring Security 6 JWT RBAC • MariaDB</span>
+            <span>Tinh hoa Sen Việt • Sản phẩm thuần thiên nhiên &amp; Quà tặng thiết kế riêng</span>
           </div>
         </footer>
       </div>
