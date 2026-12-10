@@ -7,8 +7,6 @@ import {
   Copy,
   Flower2,
   Gift,
-  Layers,
-  Leaf,
   Orbit,
   PackageCheck,
   ShieldCheck,
@@ -84,88 +82,74 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
     }
   };
 
-  const getBentoThemeClasses = (theme: 'amber' | 'rose' | 'emerald') => {
+  const getBentoGradient = (theme: 'amber' | 'rose' | 'emerald') => {
     if (theme === 'amber') {
       return {
-        box: 'bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 text-slate-950',
-        pill: 'bg-slate-950/10 text-slate-950',
-        index: 'text-slate-950/20',
-        button: 'bg-slate-950 text-white hover:bg-slate-800',
-        icon: <Award className="h-8 w-8 text-slate-950/80" />,
+        bg: 'linear-gradient(145deg, #fb842b, #f26a12)',
+        icon: <Award className="h-7 w-7 text-white" />,
       };
     }
     if (theme === 'rose') {
       return {
-        box: 'bg-gradient-to-br from-rose-400 via-pink-500 to-rose-600 text-white',
-        pill: 'bg-white/20 text-white',
-        index: 'text-white/25',
-        button: 'bg-white text-rose-700 hover:bg-rose-50',
-        icon: <Flower2 className="h-8 w-8 text-white/90" />,
+        bg: 'linear-gradient(145deg, #ff76b3, #f9579f)',
+        icon: <Flower2 className="h-7 w-7 text-white" />,
       };
     }
     return {
-      box: 'bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 text-white',
-      pill: 'bg-white/15 text-emerald-100',
-      index: 'text-white/20',
-      button: 'bg-amber-300 text-slate-950 hover:bg-amber-200',
-      icon: <Gift className="h-8 w-8 text-amber-200" />,
+      bg: 'linear-gradient(145deg, #6733fb, #4d19e3)',
+      icon: <Gift className="h-7 w-7 text-white" />,
     };
   };
 
   return (
-    <div className="space-y-12">
-      {/* 1. Rounded-Stage Ecosystem Hero + Interactive 3-Node B2A2C Visualizer */}
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-rose-500/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl"
-        />
-
+    <div className="space-y-14 py-2">
+      {/* 1. Deep Indigo Outcrowd Hero + Interactive 3-Node B2A2C Visualizer */}
+      <section
+        className="relative overflow-hidden rounded-[32px] px-6 py-10 text-white shadow-[0_28px_65px_rgba(45,12,152,0.22)] sm:px-10 sm:py-12"
+        style={{
+          background: 'radial-gradient(circle at 22% 18%, #5421e8 0%, #3f13cb 52%, #2c0b9a 100%)',
+        }}
+      >
         <div className="relative z-10 space-y-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-rose-300/30 bg-rose-400/15 px-3.5 py-1.5 text-xs font-semibold text-rose-100">
-                <Orbit className="h-3.5 w-3.5 text-rose-300" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+                <Orbit className="h-3.5 w-3.5 text-[#ffce2b]" />
                 <span>Hệ Sinh Thái Thương Mại B2A2C</span>
               </div>
 
-              <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[44px] lg:leading-[1.12]">
-                Hệ Sinh Thái Sen Việt{' '}
-                <span className="bg-gradient-to-r from-rose-200 via-amber-100 to-emerald-200 bg-clip-text text-transparent">
-                  Kết Nối Từ Vùng Sen Đến Cộng Đồng
-                </span>
+              <h1 className="mt-4 font-display text-[clamp(32px,4.5vw,56px)] font-light leading-[1.12] tracking-[-1.8px] text-white">
+                Hệ Sinh Thái Sen Việt
+                <br />
+                <span className="text-[#ffce2b]">Kết Nối Từ Vùng Sen Đến Cộng Đồng</span>
               </h1>
 
-              <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-emerald-100/90 sm:text-base">
-                Mô hình kết nối trực tiếp xưởng chế tác sen thiên nhiên, mạng lưới đại sứ thương hiệu
-                và khách hàng tổ chức — đảm bảo đồng nhất chất lượng, ưu đãi và minh bạch trên từng
-                đơn hàng.
+              <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-[15px]">
+                Mô hình kết nối trực tiếp xưởng chế tác sen thiên nhiên, mạng lưới đại sứ thương
+                hiệu UEH/KOC và khách hàng tổ chức — đảm bảo đồng nhất chất lượng, ưu đãi và đối
+                soát minh bạch trên từng đơn hàng.
               </p>
             </div>
 
-            {/* Live Ecosystem Counts Derived Strictly From Props */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:w-auto">
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                <p className="font-display text-2xl font-bold text-white">{products.length}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-emerald-100/80">Sản phẩm Sen</p>
+            {/* Live Ecosystem Counts from DB */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-[20px] bg-[#ffce2b] px-4 py-3 text-center text-[#14121a]">
+                <p className="font-display text-2xl font-medium">{products.length}</p>
+                <p className="mt-0.5 text-[11px] font-medium">Sản phẩm Sen</p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                <p className="font-display text-2xl font-bold text-rose-200">{ambassadors.length}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-emerald-100/80">Đại sứ Xanh</p>
+              <div className="rounded-[20px] bg-[#ff6bab] px-4 py-3 text-center text-white">
+                <p className="font-display text-2xl font-medium">{ambassadors.length}</p>
+                <p className="mt-0.5 text-[11px] font-medium">Đại sứ Xanh</p>
               </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                <p className="font-display text-2xl font-bold text-amber-200">{activeVouchers.length}</p>
-                <p className="mt-0.5 text-[11px] font-medium text-emerald-100/80">Ưu đãi mở</p>
+              <div className="rounded-[20px] bg-white/15 px-4 py-3 text-center text-white backdrop-blur-sm">
+                <p className="font-display text-2xl font-medium">{activeVouchers.length}</p>
+                <p className="mt-0.5 text-[11px] font-medium">Voucher mở</p>
               </div>
             </div>
           </div>
 
           {/* Interactive 3-Node B2A2C Visualizer */}
-          <div className="rounded-3xl border border-white/15 bg-white/5 p-4 backdrop-blur-md sm:p-6">
+          <div className="rounded-[26px] bg-white/10 p-4 backdrop-blur-md sm:p-6">
             <div className="grid items-center gap-3 md:grid-cols-11">
               {B2A2C_NODES.map((node, index) => {
                 const isSelected = node.id === activeNodeId;
@@ -174,45 +158,39 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveNodeId(node.id)}
-                      className={`md:col-span-3 flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                      className={`md:col-span-3 flex flex-col items-start rounded-[20px] p-4 text-left transition ${
                         isSelected
-                          ? 'border-amber-300 bg-white text-slate-900 shadow-lg'
-                          : 'border-white/15 bg-white/10 text-white hover:border-white/35 hover:bg-white/15'
+                          ? 'bg-white text-[#14121a] shadow-lg'
+                          : 'bg-white/10 text-white hover:bg-white/20'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between">
                         <span
                           className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                            isSelected
-                              ? 'bg-emerald-900 text-white'
-                              : 'bg-white/15 text-emerald-200'
+                            isSelected ? 'bg-[#5e27f7] text-white' : 'bg-white/15 text-[#ffce2b]'
                           }`}
                         >
                           {NODE_ICONS[node.id]}
                         </span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                             isSelected
-                              ? 'bg-rose-100 text-rose-700'
-                              : 'bg-white/15 text-emerald-100'
+                              ? 'bg-[#ffeef5] text-[#c81e68]'
+                              : 'bg-white/15 text-white'
                           }`}
                         >
                           {node.shortLabel}
                         </span>
                       </div>
-                      <p className="mt-3 font-display text-base font-bold">{node.title}</p>
-                      <p
-                        className={`mt-1 text-xs ${
-                          isSelected ? 'text-slate-600' : 'text-emerald-100/80'
-                        }`}
-                      >
+                      <p className="mt-3 font-display text-base font-medium">{node.title}</p>
+                      <p className={`mt-1 text-xs ${isSelected ? 'text-[#6f6d78]' : 'text-white/75'}`}>
                         {node.roleTag}
                       </p>
                     </button>
 
                     {index < B2A2C_NODES.length - 1 && (
                       <div className="hidden items-center justify-center md:col-span-1 md:flex">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-amber-200">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[#ffce2b]">
                           <ArrowRight className="h-4 w-4" />
                         </div>
                       </div>
@@ -222,23 +200,22 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
               })}
             </div>
 
-            {/* Active Node Detail Spotlight */}
-            <div className="mt-5 flex flex-col justify-between gap-6 rounded-2xl border border-white/15 bg-slate-950/45 p-5 lg:flex-row lg:items-center">
+            <div className="mt-5 flex flex-col justify-between gap-6 rounded-[20px] bg-[#1b0868]/75 p-5 lg:flex-row lg:items-center">
               <div className="max-w-2xl space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-amber-300 px-3 py-0.5 text-[11px] font-bold text-slate-950">
+                  <span className="rounded-full bg-[#ffce2b] px-3 py-0.5 text-[11px] font-semibold text-[#14121a]">
                     Vai trò {activeNode.shortLabel}
                   </span>
-                  <h2 className="font-display text-xl font-bold text-white">{activeNode.title}</h2>
+                  <h2 className="font-display text-xl font-normal text-white">{activeNode.title}</h2>
                 </div>
-                <p className="text-sm leading-relaxed text-emerald-100/90">{activeNode.summary}</p>
+                <p className="text-sm leading-relaxed text-white/85">{activeNode.summary}</p>
                 <ul className="grid gap-2 sm:grid-cols-3">
                   {activeNode.commitments.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs text-emerald-50"
+                      className="flex items-start gap-2 rounded-xl bg-white/10 p-2.5 text-xs text-white/95"
                     >
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ffce2b]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -248,7 +225,7 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateTab(activeNode.targetTab)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition hover:bg-rose-400"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[13px] bg-[#ff6bab] px-5 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-[#ff559d]"
               >
                 <span>{activeNode.ctaLabel}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -258,64 +235,52 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
         </div>
       </section>
 
-      {/* 2. Staggered 3-Card Bento Trio (01 / 02 / 03 Signature Layout) */}
-      <section className="space-y-6">
+      {/* 2. Staggered 3-Card Bento Trio (01 / 02 / 03 Outcrowd Signature Layout) */}
+      <section className="space-y-8">
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200/70 px-3.5 py-1 text-xs font-semibold text-slate-700">
-            <Layers className="h-3.5 w-3.5 text-emerald-800" />
-            Kiến trúc 3 trụ cột liên kết
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Ba Điểm Chạm Trong Hệ Sinh Thái
+          <h2 className="display-title">
+            Ba Điểm Chạm
+            <br />
+            Trong Hệ Sinh Thái Lotus
           </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
-            Mỗi điểm chạm được thiết kế chuyên biệt để khách hàng, đại sứ và doanh nghiệp phối hợp
-            nhanh chóng trên cùng một nền tảng.
-          </p>
         </div>
 
-        <div className="grid gap-6 pt-2 md:grid-cols-3 md:items-stretch">
+        <div className="mx-auto grid max-w-[1060px] gap-6 pt-4 md:grid-cols-3 md:items-start">
           {ECOSYSTEM_BENTO_PILLARS.map((pillar) => {
-            const theme = getBentoThemeClasses(pillar.theme);
+            const g = getBentoGradient(pillar.theme);
             return (
               <article
                 key={pillar.index}
-                className={`group flex flex-col rounded-[28px] border border-stone-200/90 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-xl ${
-                  pillar.elevated ? 'md:-translate-y-4' : ''
+                className={`group flex min-h-[360px] flex-col justify-between rounded-[28px] bg-[#f7f7f9] p-5 transition duration-300 hover:-translate-y-2 hover:shadow-[0_20px_44px_rgba(20,18,26,0.08)] ${
+                  pillar.elevated ? 'md:-mt-8' : ''
                 }`}
               >
-                <div className="px-2 pb-4 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <div className="px-2 pb-5 pt-1">
+                  <p className="text-xs font-medium uppercase tracking-wider text-[#6f6d78]">
                     {pillar.eyebrow}
                   </p>
-                  <h3 className="mt-1.5 font-display text-xl font-bold leading-snug text-slate-900">
+                  <h3 className="mt-1.5 text-[18px] font-normal leading-snug text-[#14121a]">
                     {pillar.title}
                   </h3>
                 </div>
 
                 <div
-                  className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl p-6 ${theme.box}`}
+                  style={{ background: g.bg }}
+                  className="flex min-h-[215px] flex-col justify-between rounded-[22px] p-5 text-white"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${theme.pill}`}>
-                      Trụ cột {pillar.index}
-                    </span>
-                    <span className={`font-display text-5xl font-bold leading-none ${theme.index}`}>
+                  <div className="flex items-start justify-between">
+                    <div className="rounded-2xl bg-white/15 p-2.5 backdrop-blur-sm">{g.icon}</div>
+                    <span className="font-display text-[64px] font-light leading-[0.85] tracking-[-3px]">
                       {pillar.index}
                     </span>
                   </div>
 
-                  <div className="my-6 flex items-center justify-between gap-4">
-                    <p className="text-sm leading-relaxed opacity-95">{pillar.description}</p>
-                    <div className="shrink-0 rounded-2xl bg-white/15 p-3 backdrop-blur-sm">
-                      {theme.icon}
-                    </div>
-                  </div>
+                  <p className="my-4 text-xs leading-relaxed text-white/95">{pillar.description}</p>
 
                   <button
                     type="button"
                     onClick={() => onNavigateTab(pillar.targetTab)}
-                    className={`inline-flex w-full items-center justify-between rounded-xl px-4 py-3 text-xs font-bold transition ${theme.button}`}
+                    className="inline-flex w-full items-center justify-between rounded-[13px] bg-white px-4 py-2.5 text-xs font-medium text-[#14121a] transition hover:bg-[#0d0b14] hover:text-white"
                   >
                     <span>{pillar.ctaLabel}</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -328,18 +293,17 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
       </section>
 
       {/* 3. Interactive 4-Step Lotus Value Chain */}
-      <section className="rounded-[28px] border border-stone-200/90 bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-[28px] bg-[#f7f7f9] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900">
-              <Leaf className="h-3.5 w-3.5 text-emerald-700" />
-              Hành trình giá trị
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-[#5e27f7] shadow-sm">
+              Hành trình kiểm soát chất lượng
             </span>
-            <h2 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h2 className="mt-2.5 font-display text-2xl font-light tracking-[-0.9px] text-[#14121a] sm:text-3xl">
               Quy Trình Từ Vùng Sen Đến Tay Người Nhận
             </h2>
           </div>
-          <p className="text-xs text-slate-500 sm:text-sm">
+          <p className="text-xs text-[#6f6d78] sm:text-sm">
             Chọn từng giai đoạn để xem tiêu chuẩn kiểm soát chất lượng
           </p>
         </div>
@@ -352,23 +316,23 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
                 key={item.step}
                 type="button"
                 onClick={() => setActiveStepIndex(idx)}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                className={`flex flex-col items-start rounded-[20px] p-4 text-left transition ${
                   active
-                    ? 'border-emerald-800 bg-emerald-900 text-white shadow-md'
-                    : 'border-stone-200 bg-stone-50/70 text-slate-800 hover:border-emerald-300 hover:bg-white'
+                    ? 'bg-[#0d0b14] text-white shadow-md'
+                    : 'bg-white text-[#14121a] ring-1 ring-[#ecebf0] hover:ring-[#5e27f7]'
                 }`}
               >
                 <span
-                  className={`font-display text-xs font-bold uppercase tracking-wider ${
-                    active ? 'text-rose-200' : 'text-emerald-700'
+                  className={`font-display text-xs font-semibold uppercase tracking-wider ${
+                    active ? 'text-[#ffce2b]' : 'text-[#5e27f7]'
                   }`}
                 >
                   Bước {item.step}
                 </span>
-                <p className="mt-1.5 font-display text-base font-bold">{item.title}</p>
+                <p className="mt-1.5 font-display text-base font-medium">{item.title}</p>
                 <p
                   className={`mt-1.5 line-clamp-2 text-xs leading-relaxed ${
-                    active ? 'text-emerald-100/90' : 'text-slate-500'
+                    active ? 'text-white/80' : 'text-[#6f6d78]'
                   }`}
                 >
                   {item.summary}
@@ -378,28 +342,26 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
           })}
         </div>
 
-        <div className="mt-5 rounded-2xl border border-emerald-900/10 bg-stone-50 p-5">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-900">
-                <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                <span>Tiêu chuẩn giai đoạn {activeValueStep.step}: {activeValueStep.standard}</span>
+        <div className="mt-5 rounded-[22px] bg-white p-5 ring-1 ring-[#ecebf0]">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#5e27f7]">
+            <ShieldCheck className="h-4 w-4" />
+            <span>
+              Tiêu chuẩn giai đoạn {activeValueStep.step}: {activeValueStep.standard}
+            </span>
+          </div>
+          <h3 className="mt-1.5 font-display text-lg font-medium text-[#14121a]">
+            {activeValueStep.title}
+          </h3>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {activeValueStep.detailPoints.map((point) => (
+              <div
+                key={point}
+                className="flex items-start gap-2 rounded-[14px] bg-[#f7f7f9] p-3 text-xs text-[#3a3745]"
+              >
+                <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#5e27f7]" />
+                <span>{point}</span>
               </div>
-              <h3 className="font-display text-lg font-bold text-slate-900">
-                {activeValueStep.title}
-              </h3>
-              <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                {activeValueStep.detailPoints.map((point) => (
-                  <div
-                    key={point}
-                    className="flex items-start gap-2 rounded-xl bg-white p-3 text-xs text-slate-600 ring-1 ring-stone-200/70"
-                  >
-                    <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                    <span>{point}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
@@ -408,11 +370,11 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
       <section className="space-y-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffeef5] px-3 py-1 text-xs font-medium text-[#c81e68]">
               <Sparkles className="h-3.5 w-3.5" />
-              Mạng lưới đối tác thực tế
+              Mạng lưới đối tác trực tiếp từ DB
             </span>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h2 className="mt-2 font-display text-2xl font-light tracking-[-0.9px] text-[#14121a] sm:text-3xl">
               Đại Sứ Đồng Hành &amp; Ưu Đãi Cộng Đồng
             </h2>
           </div>
@@ -420,24 +382,22 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('ambassadors')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 hover:text-emerald-700 sm:text-sm"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e27f7] hover:underline sm:text-sm"
           >
             <span>Xem Góc Đại sứ đầy đủ</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
-        {ambassadors.length > 0 ? (
+        {ambassadors.length > 0 && (
           <div className="grid gap-5 lg:grid-cols-3">
             {ambassadors.map((amb) => {
               const isSelected = selectedAmbassador?.code === amb.code;
               return (
                 <article
                   key={amb.id}
-                  className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition ${
-                    isSelected
-                      ? 'border-rose-400 ring-2 ring-rose-400/25'
-                      : 'border-stone-200 hover:border-emerald-300'
+                  className={`flex flex-col justify-between rounded-[24px] bg-[#f7f7f9] p-5 transition ${
+                    isSelected ? 'ring-2 ring-[#ff6bab]' : 'hover:bg-[#f2f1f7]'
                   }`}
                 >
                   <div>
@@ -445,30 +405,30 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
                       <img
                         src={amb.avatarUrl}
                         alt={amb.name}
-                        className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-emerald-100"
+                        className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-white"
                       />
                       <div className="min-w-0 flex-1">
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        <span className="inline-flex items-center rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#5e27f7]">
                           {amb.segment}
                         </span>
-                        <h3 className="mt-1 font-display text-base font-bold text-slate-900">
+                        <h3 className="mt-1 font-display text-base font-medium text-[#14121a]">
                           {amb.name}
                         </h3>
-                        <p className="mt-0.5 font-mono text-xs font-bold text-rose-600">
+                        <p className="mt-0.5 font-mono text-xs font-semibold text-[#ff559d]">
                           {amb.code}
                         </p>
                       </div>
                     </div>
 
-                    <p className="mt-3.5 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                    <p className="mt-3.5 line-clamp-3 text-xs leading-relaxed text-[#6f6d78]">
                       {amb.bio}
                     </p>
 
-                    <div className="mt-4 flex items-center justify-between rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs ring-1 ring-stone-200/70">
-                      <span className="font-medium text-slate-600">
-                        {amb.curatedProductIds.length} sản phẩm tuyển chọn
+                    <div className="mt-4 flex items-center justify-between rounded-[14px] bg-white px-3.5 py-2.5 text-xs">
+                      <span className="text-[#6f6d78]">
+                        {amb.curatedProductIds.length} SP tuyển chọn
                       </span>
-                      <span className="font-bold text-emerald-800">
+                      <span className="font-semibold text-[#5e27f7]">
                         Ưu đãi -{amb.partnerDiscountRate}%
                       </span>
                     </div>
@@ -478,10 +438,10 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectAmbassador(amb, true)}
-                      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                      className={`flex w-full items-center justify-center gap-2 rounded-[13px] px-4 py-2.5 text-xs font-medium transition ${
                         isSelected
-                          ? 'bg-rose-600 text-white shadow-sm'
-                          : 'bg-emerald-900 text-white hover:bg-emerald-800'
+                          ? 'bg-[#ff6bab] text-white'
+                          : 'bg-[#0d0b14] text-white hover:bg-[#5e27f7]'
                       }`}
                     >
                       <Store className="h-4 w-4" />
@@ -498,25 +458,15 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
                         onSelectAmbassador(amb, false);
                         onNavigateTab('gift-service');
                       }}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-[13px] bg-white px-3 py-2 text-xs font-medium text-[#14121a] ring-1 ring-[#e2e1e8] transition hover:ring-[#5e27f7]"
                     >
-                      <Gift className="h-3.5 w-3.5 text-rose-500" />
+                      <Gift className="h-3.5 w-3.5 text-[#ff559d]" />
                       <span>Đặt Set Quà qua {amb.code}</span>
                     </button>
                   </div>
                 </article>
               );
             })}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
-            <Users className="mx-auto h-10 w-10 text-stone-300" />
-            <p className="mt-2 text-sm font-bold text-slate-800">
-              Danh sách Đại sứ đang chờ đồng bộ
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Thông tin đại sứ và bộ sưu tập khuyên dùng sẽ tự động hiển thị khi dữ liệu sẵn sàng.
-            </p>
           </div>
         )}
 
@@ -528,31 +478,31 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
               return (
                 <div
                   key={voucher.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/80 via-white to-amber-50/60 p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 rounded-[22px] bg-[#f7f7f9] p-5 ring-1 ring-[#ecebf0] sm:flex-row sm:items-center"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-900 px-2.5 py-1 font-mono text-xs font-bold text-white">
-                        <Tag className="h-3 w-3 text-amber-300" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0d0b14] px-3 py-1 font-mono text-xs font-semibold text-[#ffce2b]">
+                        <Tag className="h-3 w-3" />
                         {voucher.code}
                       </span>
-                      <span className="text-xs font-semibold text-emerald-800">
+                      <span className="text-xs font-medium text-[#5e27f7]">
                         {voucher.minOrderAmount > 0
                           ? `Đơn tối thiểu ${formatVND(voucher.minOrderAmount)}`
                           : 'Áp dụng cho mọi đơn hàng'}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-600">{voucher.description}</p>
+                    <p className="text-xs leading-relaxed text-[#6f6d78]">{voucher.description}</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => void handleCopyVoucher(voucher.code)}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 transition hover:bg-emerald-50"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[12px] bg-white px-3.5 py-2 text-xs font-medium text-[#14121a] ring-1 ring-[#e2e1e8] transition hover:ring-[#5e27f7]"
                   >
                     {isCopied ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <Check className="h-3.5 w-3.5 text-[#5e27f7]" />
                         <span>Đã sao chép</span>
                       </>
                     ) : (
@@ -567,22 +517,21 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
             })}
           </div>
         )}
-      </section>
 
-      {/* 5. Ecosystem CTA Footer Stage */}
-      <section className="rounded-[28px] border border-stone-200 bg-white p-6 shadow-sm sm:p-10">
-        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+        {/* Periwinkle Footer CTA */}
+        <div
+          className="flex flex-col items-start justify-between gap-6 rounded-[28px] p-7 text-white sm:p-9 lg:flex-row lg:items-center"
+          style={{
+            background: 'linear-gradient(135deg, #7280f4 0%, #6775ef 52%, #5a67e9 100%)',
+          }}
+        >
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-              <Flower2 className="h-3.5 w-3.5 text-rose-600" />
-              Sẵn sàng đồng hành cùng Lotus Shop
-            </span>
-            <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h3 className="font-display text-2xl font-light tracking-[-0.8px] sm:text-3xl">
               Trải Nghiệm Mua Sắm Sen Hoặc Tham Gia Mạng Lưới Đại Sứ
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            </h3>
+            <p className="mt-1.5 text-sm text-white/85">
               Bắt đầu chọn sản phẩm yêu thích, gửi yêu cầu thiết kế bộ quà riêng cho sự kiện hoặc
-              truy cập không gian làm việc dành cho đại sứ.
+              truy cập không gian đối soát hoa hồng dành cho Đại sứ B2A.
             </p>
           </div>
 
@@ -590,28 +539,16 @@ export const EcosystemPage: React.FC<EcosystemPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('products')}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800"
+              className="rounded-[13px] bg-white px-5 py-3 text-xs font-medium text-[#14121a] transition hover:-translate-y-0.5 sm:text-sm"
             >
-              <span>Khám phá trang Sản phẩm</span>
-              <ArrowRight className="h-4 w-4" />
+              Khám phá Cửa hàng Sen
             </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab('gift-service')}
-              className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-rose-300 hover:bg-rose-50"
-            >
-              <Gift className="h-4 w-4 text-rose-500" />
-              <span>Đặt Set Quà Doanh Nghiệp</span>
-            </button>
-
             <button
               type="button"
               onClick={onOpenAmbassadorPortal}
-              className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm font-bold text-rose-700 transition hover:bg-rose-100"
+              className="rounded-[13px] border border-white/65 bg-white/10 px-5 py-3 text-xs font-normal text-white backdrop-blur-sm transition hover:bg-white hover:text-[#14121a] sm:text-sm"
             >
-              <Award className="h-4 w-4" />
-              <span>Portal Đại sứ</span>
+              Mở Portal Đại sứ
             </button>
           </div>
         </div>

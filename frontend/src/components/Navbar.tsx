@@ -1,19 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
-  Flower2,
-  LogIn,
   LogOut,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Store,
 } from 'lucide-react';
-import { Ambassador, AppRole, AuthUser } from '../types';
+import { Ambassador, AppRole, AuthUser, CustomerTab } from '../types';
 
 interface NavbarProps {
   role: AppRole;
   onRoleChange: (role: AppRole) => void;
+  customerTab: CustomerTab;
+  onCustomerTabChange: (tab: CustomerTab) => void;
   currentUser: AuthUser | null;
   onOpenAuth: () => void;
   onLogout: () => void;
@@ -24,9 +24,20 @@ interface NavbarProps {
   selectedAmbassador?: Ambassador | null;
 }
 
+const CUSTOMER_NAV_ITEMS: { id: CustomerTab; label: string }[] = [
+  { id: 'store', label: 'Khám phá' },
+  { id: 'products', label: 'Cửa hàng Sen' },
+  { id: 'ecosystem', label: 'Hệ sinh thái' },
+  { id: 'ambassadors', label: 'Đại sứ B2A' },
+  { id: 'gift-service', label: 'Set Quà' },
+  { id: 'lookup', label: 'Tra cứu đơn' },
+];
+
 export const Navbar: React.FC<NavbarProps> = ({
   role,
   onRoleChange,
+  customerTab,
+  onCustomerTabChange,
   currentUser,
   onOpenAuth,
   onLogout,
@@ -37,124 +48,181 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedAmbassador,
 }) => {
   const isAdmin = currentUser?.role === 'ADMIN';
+  const [navTheme, setNavTheme] = useState<'default' | 'scrolled-light' | 'on-purple'>('default');
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const sy = window.scrollY;
+      const indigoEl = document.getElementById('indigoShowcase');
+      if (role === 'customer' && customerTab === 'store' && indigoEl) {
+        const rect = indigoEl.getBoundingClientRect();
+        if (rect.top <= 80 && rect.bottom >= 115) {
+          setNavTheme('on-purple');
+          return;
+        }
+      }
+      if (sy > 18) {
+        setNavTheme('scrolled-light');
+      } else {
+        setNavTheme('default');
+      }
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [role, customerTab]);
+
+  const themeClass =
+    navTheme === 'on-purple'
+      ? 'on-purple'
+      : navTheme === 'scrolled-light'
+      ? 'scrolled-light'
+      : '';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-emerald-900/10 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Brand */}
+    <header className={`topbar-wrap ${themeClass}`}>
+      <nav
+        className="flex flex-wrap items-center justify-between gap-3"
+        aria-label="Điều hướng chính Lotus Shop"
+      >
+        {/* Left: Outcrowd Signature Brand Logo + Active Ambassador Chip */}
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-800 to-teal-900 text-white shadow-sm ring-1 ring-emerald-900/15">
-            <Flower2 className="h-5 w-5 text-rose-300" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                LOTUS SHOP
+          <button
+            type="button"
+            onClick={() => {
+              onRoleChange('customer');
+              onCustomerTabChange('store');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="brand-logo"
+            aria-label="Trang chủ Lotus Shop"
+          >
+            l<span className="petal-o">o</span>tus
+          </button>
+
+          {role === 'customer' && selectedAmbassador && (
+            <button
+              type="button"
+              onClick={() => onCustomerTabChange('ambassadors')}
+              title={`Đang kích hoạt ưu đãi đối tác -${selectedAmbassador.partnerDiscountRate}% từ ${selectedAmbassador.name}`}
+              className="hidden items-center gap-1.5 rounded-full bg-[#ffeef5] px-3 py-1 text-[11.5px] font-medium text-[#d42672] ring-1 ring-[#fbcfe3] transition hover:bg-[#fcd5e6] xl:inline-flex"
+            >
+              <Award className="h-3.5 w-3.5 text-[#ff559d]" />
+              <span>{selectedAmbassador.code}</span>
+              <span className="rounded-full bg-[#ff6bab] px-1.5 py-0.2 text-[10px] font-semibold text-white">
+                -{selectedAmbassador.partnerDiscountRate}%
               </span>
-              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900 ring-1 ring-inset ring-emerald-300">
-                B2A2C • Release v2.0
-              </span>
-              {role === 'customer' && selectedAmbassador && (
-                <span className="hidden items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 xl:inline-flex">
-                  <Award className="h-3 w-3" />
-                  {selectedAmbassador.code}
-                </span>
-              )}
+            </button>
+          )}
+        </div>
+
+        {/* Center: Dribbble Pill Navigation */}
+        <div className="order-3 flex w-full flex-wrap items-center justify-center gap-2 lg:order-2 lg:w-auto">
+          {role === 'customer' && (
+            <div className="nav-pill-bar overflow-x-auto max-w-full">
+              {CUSTOMER_NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onCustomerTabChange(item.id)}
+                  className={`nav-pill-btn ${customerTab === item.id ? 'active' : ''}`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
-            <p className="hidden text-xs text-slate-500 sm:block">
-              Hệ sinh thái Thương mại Sen &amp; Thiên nhiên • Bảo mật JWT RBAC
-            </p>
+          )}
+
+          {/* 3-Role B2A2C Portal Switcher Pill */}
+          <div
+            className="nav-pill-bar"
+            role="tablist"
+            aria-label="Phân hệ B2A2C"
+          >
+            <button
+              type="button"
+              onClick={() => onRoleChange('customer')}
+              className={`nav-pill-btn ${role === 'customer' ? 'active' : ''}`}
+              title="Phân hệ Khách hàng & Cửa hàng Sen"
+            >
+              <Store className="h-3.5 w-3.5" />
+              <span className={role === 'customer' ? ' hidden sm:inline' : ''}>Cửa hàng</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onRoleChange('ambassador')}
+              className={`nav-pill-btn ${
+                role === 'ambassador'
+                  ? '!bg-[#ff6bab] !text-white font-medium shadow-sm'
+                  : ''
+              }`}
+              title="Portal Đại sứ Thương hiệu (B2A)"
+            >
+              <Award className="h-3.5 w-3.5" />
+              <span>Đại sứ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onRoleChange('admin')}
+              className={`nav-pill-btn ${
+                role === 'admin'
+                  ? '!bg-[#0d0b14] !text-white font-medium shadow-sm'
+                  : ''
+              }`}
+              title="Quản trị Vận hành Business Core"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Quản trị</span>
+            </button>
           </div>
         </div>
 
-        {/* 3-Role Navigation */}
-        <div
-          className="order-3 flex w-full items-center justify-center rounded-xl bg-stone-100 p-1 sm:order-2 sm:w-auto"
-          role="tablist"
-          aria-label="Phân hệ LotusShop B2A2C"
-        >
-          <button
-            type="button"
-            onClick={() => onRoleChange('customer')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all sm:flex-initial sm:text-sm ${
-              role === 'customer'
-                ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-emerald-900/5'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Store className="h-4 w-4 text-emerald-700" />
-            <span>Cửa hàng</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onRoleChange('ambassador')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all sm:flex-initial sm:text-sm ${
-              role === 'ambassador'
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Award className={`h-4 w-4 ${role === 'ambassador' ? 'text-rose-100' : 'text-rose-600'}`} />
-            <span>Portal Đại sứ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onRoleChange('admin')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all sm:flex-initial sm:text-sm ${
-              role === 'admin'
-                ? 'bg-emerald-950 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className={`h-4 w-4 ${role === 'admin' ? 'text-emerald-300' : 'text-slate-500'}`} />
-            <span>Quản trị</span>
-          </button>
-        </div>
-
-        {/* Auth & Utility Actions */}
-        <div className="order-2 flex items-center gap-2 sm:order-3">
+        {/* Right: Auth, Admin Seed Reset & Dark Pill Cart CTA */}
+        <div className="order-2 flex items-center gap-2.5 lg:order-3">
           {/* [FIX AC-D02] Reset Seed button is strictly hidden from non-Admin users */}
           {isAdmin && (
             <button
               type="button"
               onClick={onRequestReset}
               disabled={isResetting}
-              title="Reset dữ liệu mẫu (Chỉ dành cho Admin)"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:opacity-60"
+              title="Khôi phục dữ liệu mẫu (Chỉ dành cho Admin)"
+              className="inline-flex items-center gap-1.5 rounded-[12px] border border-[#e2e1e8] bg-white px-3 py-2 text-xs font-medium text-[#14121a] transition hover:border-[#5e27f7] hover:text-[#5e27f7] disabled:opacity-50"
             >
-              <RotateCcw className={`h-4 w-4 text-emerald-700 ${isResetting ? 'animate-spin' : ''}`} />
-              <span className="hidden lg:inline">Reset Mẫu</span>
+              <RotateCcw className={`h-3.5 w-3.5 ${isResetting ? 'animate-spin' : ''}`} />
+              <span className="hidden xl:inline">Reset Mẫu</span>
             </button>
           )}
 
           {currentUser ? (
-            <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 py-1 pl-3 pr-1.5">
-              <div className="hidden text-right md:block">
-                <p className="max-w-[140px] truncate text-xs font-bold text-slate-900">
+            <div className="flex items-center gap-2 rounded-[13px] bg-[#f5f5f7] py-1.5 pl-3 pr-1.5 ring-1 ring-[#ecebf0]">
+              <div className="hidden text-right sm:block">
+                <p className="max-w-[130px] truncate text-xs font-medium text-[#14121a]">
                   {currentUser.fullName}
                 </p>
-                <p className="text-[10px] font-semibold text-emerald-800">{currentUser.role}</p>
+                <p className="text-[10px] font-medium tracking-wide text-[#5e27f7]">
+                  {currentUser.role}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={onLogout}
                 title="Đăng xuất"
-                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-stone-200 transition hover:bg-rose-50 hover:text-rose-700"
+                className="inline-flex items-center gap-1 rounded-[10px] bg-white px-2.5 py-1.5 text-xs font-medium text-[#14121a] shadow-sm transition hover:bg-[#ffeef5] hover:text-[#d42672]"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="md:hidden">{currentUser.username}</span>
+                <span className="sm:hidden">{currentUser.username}</span>
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-emerald-50 sm:text-sm"
+              className="nav-login-text px-2 py-2 text-[13.5px] font-normal text-[#14121a] transition hover:opacity-70"
             >
-              <LogIn className="h-4 w-4 text-emerald-700" />
-              <span>Đăng nhập</span>
+              Đăng nhập
             </button>
           )}
 
@@ -163,17 +231,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={onOpenCart}
               aria-label="Mở giỏ hàng"
-              className="relative inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] sm:text-sm"
+              className="btn-dark-pill nav-cart-cta !px-4 !py-2.5"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Giỏ</span>
-              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-400 px-1.5 text-[11px] font-extrabold text-slate-950">
+              <span className="hidden sm:inline">Giỏ hàng</span>
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ffce2b] px-1.5 text-[11px] font-semibold text-[#14121a]">
                 {cartCount}
               </span>
             </button>
           )}
         </div>
-      </div>
+      </nav>
     </header>
   );
 };

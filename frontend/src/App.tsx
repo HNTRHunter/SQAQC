@@ -100,47 +100,50 @@ export function App() {
       });
   }, []);
 
-  const loadAllData = useCallback(async (userOverride?: AuthUser | null) => {
-    const activeUser = userOverride !== undefined ? userOverride : currentUser;
-    try {
-      setBackendError(null);
-      // [FIX AC-D02] Load public storefront catalog for everyone; load Admin operational data ONLY when signed in as ADMIN
-      const [productsData, vouchersData, ambassadorsData] = await Promise.all([
-        api.getProducts(),
-        api.getVouchers(),
-        api.getAmbassadors(),
-      ]);
-      setProducts(productsData);
-      setVouchers(vouchersData);
-      setAmbassadors(ambassadorsData);
-      setSelectedAmbassador((prev) =>
-        prev ? ambassadorsData.find((a) => a.code === prev.code) ?? null : null
-      );
-
-      if (activeUser?.role === 'ADMIN') {
-        const [ordersData, giftData, summaryData] = await Promise.all([
-          api.getOrders(),
-          api.getGiftRequests(),
-          api.getDashboardSummary(),
+  const loadAllData = useCallback(
+    async (userOverride?: AuthUser | null) => {
+      const activeUser = userOverride !== undefined ? userOverride : currentUser;
+      try {
+        setBackendError(null);
+        // [FIX AC-D02] Load public storefront catalog for everyone; load Admin operational data ONLY when signed in as ADMIN
+        const [productsData, vouchersData, ambassadorsData] = await Promise.all([
+          api.getProducts(),
+          api.getVouchers(),
+          api.getAmbassadors(),
         ]);
-        setOrders(ordersData);
-        setGiftRequests(giftData);
-        setSummary(summaryData);
-      } else {
-        setOrders([]);
-        setGiftRequests([]);
-        setSummary(null);
+        setProducts(productsData);
+        setVouchers(vouchersData);
+        setAmbassadors(ambassadorsData);
+        setSelectedAmbassador((prev) =>
+          prev ? ambassadorsData.find((a) => a.code === prev.code) ?? null : null
+        );
+
+        if (activeUser?.role === 'ADMIN') {
+          const [ordersData, giftData, summaryData] = await Promise.all([
+            api.getOrders(),
+            api.getGiftRequests(),
+            api.getDashboardSummary(),
+          ]);
+          setOrders(ordersData);
+          setGiftRequests(giftData);
+          setSummary(summaryData);
+        } else {
+          setOrders([]);
+          setGiftRequests([]);
+          setSummary(null);
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Không thể kết nối máy chủ Spring Boot (http://localhost:8080)';
+        setBackendError(msg);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Không thể kết nối máy chủ Spring Boot (http://localhost:8080)';
-      setBackendError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentUser]);
+    },
+    [currentUser]
+  );
 
   useEffect(() => {
     void loadAllData();
@@ -183,10 +186,12 @@ export function App() {
   }, []);
 
   const handleCustomerTabChange = useCallback((nextTab: CustomerTab) => {
+    setRole('customer');
     setCustomerTab(nextTab);
     if (typeof window !== 'undefined' && window.location.hash !== `#${nextTab}`) {
       window.history.replaceState(null, '', `#${nextTab}`);
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const cart = useCart(products);
@@ -226,131 +231,235 @@ export function App() {
     setRole('customer');
     setCustomerTab('lookup');
     setLookupInitialPhone(phone);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen bg-stone-50 text-slate-900">
-      <Navbar
-        role={role}
-        onRoleChange={(nextRole) => setRole(nextRole)}
-        currentUser={currentUser}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        onLogout={handleLogout}
-        cartCount={cart.totalQuantity}
-        onOpenCart={() => setCartOpen(true)}
-        onRequestReset={() => setResetModalOpen(true)}
-        isResetting={resetting}
-        selectedAmbassador={selectedAmbassador}
-      />
+    <div className="lotus-outer-shell">
+      <div className="stage-card" id="top">
+        <Navbar
+          role={role}
+          onRoleChange={(nextRole) => {
+            setRole(nextRole);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          customerTab={customerTab}
+          onCustomerTabChange={handleCustomerTabChange}
+          currentUser={currentUser}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          onLogout={handleLogout}
+          cartCount={cart.totalQuantity}
+          onOpenCart={() => setCartOpen(true)}
+          onRequestReset={() => setResetModalOpen(true)}
+          isResetting={resetting}
+          selectedAmbassador={selectedAmbassador}
+        />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {backendError && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900">
-            <div className="flex items-start gap-3">
-              <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-              <div className="text-sm">
-                <p className="font-bold">Chưa kết nối được với API Backend LotusShop</p>
-                <p className="mt-0.5 text-xs text-rose-700">
-                  {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 (MariaDB hoặc H2).
-                </p>
+        <main className="px-[clamp(18px,4vw,52px)] pt-2">
+          {backendError && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-[#fbc7de] bg-[#ffeef5] p-4 text-[#14121a]">
+              <div className="flex items-start gap-3">
+                <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-[#ff559d]" />
+                <div className="text-sm">
+                  <p className="font-semibold text-[#14121a]">
+                    Chưa kết nối được với API Backend &amp; Cơ sở dữ liệu Lotus Shop
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6f6d78]">
+                    {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 (MariaDB hoặc H2).
+                  </p>
+                </div>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                void loadAllData();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-700"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Thử kết nối lại</span>
-            </button>
-          </div>
-        )}
-
-        {role === 'customer' && (
-          <CustomerView
-            activeTab={customerTab}
-            onTabChange={handleCustomerTabChange}
-            products={products}
-            vouchers={vouchers}
-            ambassadors={ambassadors}
-            selectedAmbassador={selectedAmbassador}
-            onSelectAmbassador={setSelectedAmbassador}
-            loadingProducts={loading}
-            search={search}
-            onSearchChange={setSearch}
-            category={category}
-            onCategoryChange={setCategory}
-            sort={sort}
-            onSortChange={setSort}
-            cartItems={cart.items}
-            onAddToCart={handleAddToCart}
-            lookupInitialPhone={lookupInitialPhone}
-            currentUser={currentUser}
-            onRequestLogin={() => setAuthModalOpen(true)}
-            onOpenAmbassadorPortal={() => setRole('ambassador')}
-            onOrderCancelled={() => loadAllData()}
-            onGiftRequestCreated={() => loadAllData()}
-            notify={notify}
-          />
-        )}
-
-        {role === 'ambassador' && (
-          <RoleGuard
-            allowedRoles={['AMBASSADOR', 'ADMIN']}
-            currentUser={currentUser}
-            title="Portal Đại sứ Thương hiệu B2A2C"
-            description="Vui lòng đăng nhập bằng tài khoản Đại sứ (VD: uehgreen, thaolien) để theo dõi doanh số, đơn hàng giới thiệu và đối soát quỹ hoa hồng của riêng bạn."
-            onRequestLogin={() => setAuthModalOpen(true)}
-          >
-            {currentUser && (
-              <AmbassadorPortalView
-                ambassadors={ambassadors}
-                currentUser={currentUser}
-                onOpenStorefrontAsCustomer={(amb) => {
-                  setSelectedAmbassador(amb);
-                  setRole('customer');
-                  setCustomerTab('store');
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  void loadAllData();
                 }}
-                notify={notify}
-              />
-            )}
-          </RoleGuard>
-        )}
+                className="btn-dark-pill !py-2 !px-4 !text-xs"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Thử kết nối lại</span>
+              </button>
+            </div>
+          )}
 
-        {role === 'admin' && (
-          <RoleGuard
-            allowedRoles={['ADMIN']}
-            currentUser={currentUser}
-            title="Khu vực Quản trị Vận hành LotusShop (Business Core)"
-            description="Chức năng quản trị doanh thu, kho sản phẩm Sen, điều phối đơn hàng và duyệt dự án Set Quà yêu cầu quyền Quản trị viên (ADMIN)."
-            onRequestLogin={() => setAuthModalOpen(true)}
-          >
-            <AdminView
-              activeTab={adminTab}
-              onTabChange={setAdminTab}
-              summary={summary}
+          {role === 'customer' && (
+            <CustomerView
+              activeTab={customerTab}
+              onTabChange={handleCustomerTabChange}
               products={products}
-              orders={orders}
-              giftRequests={giftRequests}
-              loading={loading}
-              onDataChanged={() => loadAllData()}
+              vouchers={vouchers}
+              ambassadors={ambassadors}
+              selectedAmbassador={selectedAmbassador}
+              onSelectAmbassador={setSelectedAmbassador}
+              loadingProducts={loading}
+              search={search}
+              onSearchChange={setSearch}
+              category={category}
+              onCategoryChange={setCategory}
+              sort={sort}
+              onSortChange={setSort}
+              cartItems={cart.items}
+              onAddToCart={handleAddToCart}
+              onOpenCart={() => setCartOpen(true)}
+              lookupInitialPhone={lookupInitialPhone}
+              currentUser={currentUser}
+              onRequestLogin={() => setAuthModalOpen(true)}
+              onOpenAmbassadorPortal={() => setRole('ambassador')}
+              onOrderCancelled={() => loadAllData()}
+              onGiftRequestCreated={() => loadAllData()}
               notify={notify}
             />
-          </RoleGuard>
-        )}
-      </main>
+          )}
 
-      <footer className="mt-16 border-t border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-          <p className="font-medium text-slate-700">
-            LOTUS SHOP (B2A2C) — Release v2.0 (Production) • Spring Boot 3 + Spring Security 6 JWT + React TypeScript
-          </p>
-          <p>Thương mại Sen &amp; Thiên nhiên • Đã vượt qua 100% Kiểm thử Hồi quy &amp; Bảo mật SQA/QC</p>
-        </div>
-      </footer>
+          {role === 'ambassador' && (
+            <div className="py-6">
+              <RoleGuard
+                allowedRoles={['AMBASSADOR', 'ADMIN']}
+                currentUser={currentUser}
+                title="Portal Đại sứ Thương hiệu B2A2C"
+                description="Vui lòng đăng nhập bằng tài khoản Đại sứ (VD: uehgreen, thaolien, minhkhoa) để theo dõi doanh số, đơn hàng giới thiệu và đối soát quỹ hoa hồng thời gian thực."
+                onRequestLogin={() => setAuthModalOpen(true)}
+              >
+                {currentUser && (
+                  <AmbassadorPortalView
+                    ambassadors={ambassadors}
+                    currentUser={currentUser}
+                    onOpenStorefrontAsCustomer={(amb) => {
+                      setSelectedAmbassador(amb);
+                      setRole('customer');
+                      setCustomerTab('products');
+                    }}
+                    notify={notify}
+                  />
+                )}
+              </RoleGuard>
+            </div>
+          )}
+
+          {role === 'admin' && (
+            <div className="py-6">
+              <RoleGuard
+                allowedRoles={['ADMIN']}
+                currentUser={currentUser}
+                title="Khu vực Quản trị Vận hành Lotus Shop (Business Core)"
+                description="Chức năng phân tích doanh thu nâng cao, kho sản phẩm Sen, điều phối đơn hàng và duyệt dự án Set Quà yêu cầu quyền Quản trị viên (ADMIN)."
+                onRequestLogin={() => setAuthModalOpen(true)}
+              >
+                <AdminView
+                  activeTab={adminTab}
+                  onTabChange={setAdminTab}
+                  summary={summary}
+                  products={products}
+                  orders={orders}
+                  giftRequests={giftRequests}
+                  loading={loading}
+                  onDataChanged={() => loadAllData()}
+                  notify={notify}
+                />
+              </RoleGuard>
+            </div>
+          )}
+        </main>
+
+        {/* Minimal Footer matching Sample Dribbble UI */}
+        <footer className="mt-16 border-t border-[#ecebf0] px-[clamp(18px,4vw,52px)] pt-8">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] text-[#14121a]">
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('store')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Khám phá &amp; Phân tích
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('products')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Cửa hàng Sen
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('ecosystem')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Hệ sinh thái B2A2C
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('ambassadors')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Đại sứ &amp; KH
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('gift-service')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Set Quà Thiết Kế
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCustomerTabChange('lookup')}
+                className="transition hover:text-[#5e27f7]"
+              >
+                Tra cứu đơn
+              </button>
+            </div>
+
+            <div className="flex items-center gap-4 text-[#14121a]" aria-label="Mạng xã hội Lotus Shop">
+              <a
+                href="#top"
+                aria-label="Facebook"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z" />
+                </svg>
+              </a>
+              <a
+                href="#top"
+                aria-label="X"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+              <a
+                href="#top"
+                aria-label="Instagram"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+                  <circle cx="12" cy="12" r="4.2" />
+                  <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+              <a
+                href="#top"
+                aria-label="LinkedIn"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full transition hover:-translate-y-0.5 hover:text-[#5e27f7]"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19 3A2 2 0 0 1 21 5v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#6f6d78]">
+            <span>
+              <strong className="font-medium text-[#14121a]">lotus shop</strong> — Hệ sinh thái Thương mại Sen &amp; Đại sứ B2A2C (Release v2.0 Production)
+            </span>
+            <span>Spring Boot 3 • Spring Security 6 JWT RBAC • MariaDB</span>
+          </div>
+        </footer>
+      </div>
 
       <CartDrawer
         open={cartOpen}
@@ -379,7 +488,7 @@ export function App() {
 
       <ConfirmModal
         open={resetModalOpen}
-        title="Khôi phục Dữ liệu Mẫu LotusShop v2.0?"
+        title="Khôi phục Dữ liệu Mẫu Lotus Shop v2.0?"
         description="Thao tác dành riêng cho Admin: khôi phục 8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 dự án Set Quà và 6 tài khoản mẫu ban đầu."
         confirmText="Reset Dữ liệu Mẫu"
         cancelText="Hủy bỏ"
