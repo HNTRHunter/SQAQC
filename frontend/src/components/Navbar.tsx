@@ -28,7 +28,8 @@ const CUSTOMER_NAV_ITEMS: { id: CustomerTab; label: string }[] = [
   { id: 'store', label: 'Khám phá' },
   { id: 'products', label: 'Cửa hàng Sen' },
   { id: 'ecosystem', label: 'Hệ sinh thái' },
-  { id: 'ambassadors', label: 'Đại sứ B2A' },
+  { id: 'b2a-impact', label: 'Hiệu quả B2A' },
+  { id: 'ambassadors', label: 'Đại sứ & KH' },
   { id: 'gift-service', label: 'Set Quà' },
   { id: 'lookup', label: 'Tra cứu đơn' },
 ];
@@ -77,8 +78,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     navTheme === 'on-purple'
       ? 'on-purple'
       : navTheme === 'scrolled-light'
-      ? 'scrolled-light'
-      : '';
+        ? 'scrolled-light'
+        : '';
 
   return (
     <header className={`topbar-wrap ${themeClass}`}>
@@ -95,10 +96,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onCustomerTabChange('store');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="brand-logo"
+            className="brand-logo inline-flex items-center"
             aria-label="Trang chủ Lotus Shop"
           >
-            l<span className="petal-o">o</span>tus
+            <img
+              src="/images/lotus-wordmark.svg?v=6"
+              alt="Lotus Shop"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
           </button>
 
           {role === 'customer' && selectedAmbassador && (
@@ -153,11 +158,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onRoleChange('ambassador')}
-              className={`nav-pill-btn ${
-                role === 'ambassador'
-                  ? '!bg-[#ff6bab] !text-white font-medium shadow-sm'
-                  : ''
-              }`}
+              className={`nav-pill-btn ${role === 'ambassador'
+                ? '!bg-[#ff6bab] !text-white font-medium shadow-sm'
+                : ''
+                }`}
               title="Portal Đại sứ Thương hiệu (B2A)"
             >
               <Award className="h-3.5 w-3.5" />
@@ -167,11 +171,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => onRoleChange('admin')}
-              className={`nav-pill-btn ${
-                role === 'admin'
-                  ? '!bg-[#0d0b14] !text-white font-medium shadow-sm'
-                  : ''
-              }`}
+              className={`nav-pill-btn ${role === 'admin'
+                ? '!bg-[#0d0b14] !text-white font-medium shadow-sm'
+                : ''
+                }`}
               title="Quản trị Vận hành Business Core"
             >
               <ShieldCheck className="h-3.5 w-3.5" />

@@ -31,6 +31,7 @@ const VALID_CUSTOMER_TABS: CustomerTab[] = [
   'store',
   'products',
   'ecosystem',
+  'b2a-impact',
   'ambassadors',
   'gift-service',
   'lookup',
