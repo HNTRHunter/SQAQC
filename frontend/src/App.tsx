@@ -256,7 +256,7 @@ export function App() {
           selectedAmbassador={selectedAmbassador}
         />
 
-        <main className="px-[clamp(18px,4vw,52px)] pt-2">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-5 sm:px-6 lg:px-8">
           {backendError && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-[#fbc7de] bg-[#ffeef5] p-4 text-[#14121a]">
               <div className="flex items-start gap-3">
@@ -364,7 +364,8 @@ export function App() {
         </main>
 
         {/* Minimal Footer matching Sample Dribbble UI */}
-        <footer className="mt-16 border-t border-[#ecebf0] px-[clamp(18px,4vw,52px)] pt-8">
+        <footer className="mt-16 border-t border-[#ecebf0] bg-[#fafafc]">
+          <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] text-[#14121a]">
               <button
@@ -457,7 +458,8 @@ export function App() {
             <span>
               <strong className="font-medium text-[#14121a]">lotus shop</strong> — Hệ sinh thái Thương mại Sen &amp; Đại sứ B2A2C (Release v2.0 Production)
             </span>
-            <span>Spring Boot 3 • Spring Security 6 JWT RBAC • MariaDB</span>
+            <span>Tinh hoa Sen Việt • Sản phẩm thuần thiên nhiên &amp; Quà tặng thiết kế riêng</span>
+          </div>
           </div>
         </footer>
       </div>

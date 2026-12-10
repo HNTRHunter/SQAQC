@@ -183,15 +183,15 @@ export const AmbassadorCustomerPage: React.FC<AmbassadorCustomerPageProps> = ({
               >
                 {/* Top Outcrowd Header Strip */}
                 <div
-                  className="px-5 py-4 text-white flex items-center justify-between"
+                  className="px-5 py-4 text-white flex items-center justify-between gap-2"
                   style={{ background: theme.gradient }}
                 >
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-black/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {amb.segment}
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-black/20 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{amb.segment}</span>
                   </span>
                   {isSelected && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#ffce2b] text-[#14121a] text-[11px] font-extrabold">
+                    <span className="shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#ffce2b] text-[#14121a] text-[11px] font-extrabold">
                       Đang chọn
                     </span>
                   )}
@@ -413,7 +413,7 @@ export const AmbassadorCustomerPage: React.FC<AmbassadorCustomerPageProps> = ({
       {/* SECTION 3: COMMUNITY TESTIMONIALS (FILTERABLE MASONRY) */}
       <section className="space-y-5">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff559d]/10 border border-[#ff559d]/25 text-xs font-extrabold text-[#d6337c]">
               <HeartHandshake className="w-3.5 h-3.5" />
               Tiếng nói từ Cộng đồng B2A2C
@@ -423,7 +423,7 @@ export const AmbassadorCustomerPage: React.FC<AmbassadorCustomerPageProps> = ({
             </h2>
           </div>
 
-          <div className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#f7f7f9] border-2 border-slate-300">
+          <div className="inline-flex shrink-0 flex-wrap sm:flex-nowrap gap-1 p-1.5 rounded-2xl bg-[#f7f7f9] border-2 border-slate-300">
             {[
               { id: 'all', label: 'Tất cả' },
               { id: 'ambassador', label: 'Đại sứ B2A' },
@@ -436,7 +436,7 @@ export const AmbassadorCustomerPage: React.FC<AmbassadorCustomerPageProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setStoryFilter(tab.id as typeof storyFilter)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  className={`whitespace-nowrap px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                     active
                       ? 'bg-[#14121a] text-white shadow-sm'
                       : 'text-slate-600 hover:text-[#14121a] hover:bg-white'

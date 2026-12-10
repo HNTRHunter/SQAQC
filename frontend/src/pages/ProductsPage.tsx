@@ -203,7 +203,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-[#5e27f7] shadow-sm">
               <Flower2 className="h-3.5 w-3.5 text-[#ff559d]" />
-              <span>Cửa hàng Sen &amp; Thiên nhiên • MariaDB Realtime</span>
+              <span>Cửa hàng Sen &amp; Thiên nhiên • Thuần Tự Nhiên</span>
             </div>
 
             <h1 className="mt-4 font-display text-[clamp(32px,4.5vw,56px)] font-light leading-[1.12] tracking-[-1.8px] text-[#14121a]">
@@ -222,7 +222,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ffce2b] px-3.5 py-1.5 text-xs font-medium text-[#14121a]">
                 <Sparkles className="h-3.5 w-3.5" />
-                {products.length} sản phẩm trong DB
+                {products.length} sản phẩm tuyển chọn
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff6bab] px-3.5 py-1.5 text-xs font-medium text-white">
                 <PackageCheck className="h-3.5 w-3.5" />
@@ -421,7 +421,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
       )}
 
       {/* 3. Filter & Toolbar Panel */}
-      <section id="products-gallery" className="scroll-mt-24 space-y-6">
+      <section id="products-gallery" className="scroll-mt-36 space-y-6">
         <div className="rounded-[26px] bg-[#f7f7f9] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
