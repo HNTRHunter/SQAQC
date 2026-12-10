@@ -4,7 +4,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                sans: ['Be Vietnam Pro', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                display: ['Outfit', 'Be Vietnam Pro', 'Inter', 'sans-serif'],
             },
         },
     },

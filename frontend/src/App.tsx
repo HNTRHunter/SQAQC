@@ -27,9 +27,24 @@ import {
   Voucher,
 } from './types';
 
+const VALID_CUSTOMER_TABS: CustomerTab[] = [
+  'store',
+  'products',
+  'ecosystem',
+  'ambassadors',
+  'gift-service',
+  'lookup',
+];
+
+function getInitialCustomerTab(): CustomerTab {
+  if (typeof window === 'undefined') return 'store';
+  const hash = window.location.hash.replace(/^#/, '') as CustomerTab;
+  return VALID_CUSTOMER_TABS.includes(hash) ? hash : 'store';
+}
+
 export function App() {
   const [role, setRole] = useState<AppRole>('customer');
-  const [customerTab, setCustomerTab] = useState<CustomerTab>('store');
+  const [customerTab, setCustomerTab] = useState<CustomerTab>(getInitialCustomerTab);
   const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
 
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -154,12 +169,33 @@ export function App() {
     notify('info', 'Đã đăng xuất', 'Phiên làm việc JWT đã được xóa an toàn.');
   };
 
+  // Sync URL hash for customer pages (#products, #ecosystem, etc.)
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '') as CustomerTab;
+      if (VALID_CUSTOMER_TABS.includes(hash)) {
+        setRole('customer');
+        setCustomerTab(hash);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleCustomerTabChange = useCallback((nextTab: CustomerTab) => {
+    setCustomerTab(nextTab);
+    if (typeof window !== 'undefined' && window.location.hash !== `#${nextTab}`) {
+      window.history.replaceState(null, '', `#${nextTab}`);
+    }
+  }, []);
+
   const cart = useCart(products);
 
-  const handleAddToCart = (product: Product) => {
-    const result = cart.addItem(product);
+  const handleAddToCart = (product: Product, quantity = 1) => {
+    const result = cart.addItem(product, quantity);
     if (result.ok) {
-      notify('success', 'Đã thêm vào giỏ hàng Sen', product.name);
+      const desc = quantity > 1 ? `${product.name} (×${quantity})` : product.name;
+      notify('success', 'Đã thêm vào giỏ hàng Sen', desc);
     } else if (result.reason) {
       notify('warning', 'Không thể thêm sản phẩm', result.reason);
     }
@@ -236,8 +272,9 @@ export function App() {
         {role === 'customer' && (
           <CustomerView
             activeTab={customerTab}
-            onTabChange={setCustomerTab}
+            onTabChange={handleCustomerTabChange}
             products={products}
+            vouchers={vouchers}
             ambassadors={ambassadors}
             selectedAmbassador={selectedAmbassador}
             onSelectAmbassador={setSelectedAmbassador}
@@ -253,6 +290,7 @@ export function App() {
             lookupInitialPhone={lookupInitialPhone}
             currentUser={currentUser}
             onRequestLogin={() => setAuthModalOpen(true)}
+            onOpenAmbassadorPortal={() => setRole('ambassador')}
             onOrderCancelled={() => loadAllData()}
             onGiftRequestCreated={() => loadAllData()}
             notify={notify}

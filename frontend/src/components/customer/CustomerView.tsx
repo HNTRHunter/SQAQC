@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
-import { Award, Flower2, Gift, PackageSearch } from 'lucide-react';
-import { Ambassador, AuthUser, CartItem, CustomerTab, Product, SortOption } from '../../types';
+import { Award, Flower2, Gift, Orbit, PackageSearch, ShoppingBag } from 'lucide-react';
+import { EcosystemPage } from '../../pages/EcosystemPage';
+import { ProductsPage } from '../../pages/ProductsPage';
+import {
+  Ambassador,
+  AuthUser,
+  CartItem,
+  CustomerTab,
+  Product,
+  SortOption,
+  Voucher,
+} from '../../types';
 import { AmbassadorShowcase } from './AmbassadorShowcase';
 import { CustomGiftRequestView } from './CustomGiftRequestView';
 import { HeroBanner } from './HeroBanner';
@@ -11,6 +21,7 @@ interface CustomerViewProps {
   activeTab: CustomerTab;
   onTabChange: (tab: CustomerTab) => void;
   products: Product[];
+  vouchers: Voucher[];
   ambassadors: Ambassador[];
   selectedAmbassador: Ambassador | null;
   onSelectAmbassador: (amb: Ambassador | null) => void;
@@ -22,10 +33,11 @@ interface CustomerViewProps {
   sort: SortOption;
   onSortChange: (sort: SortOption) => void;
   cartItems: CartItem[];
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, quantity?: number) => void;
   lookupInitialPhone?: string;
   currentUser?: AuthUser | null;
   onRequestLogin?: () => void;
+  onOpenAmbassadorPortal: () => void;
   onOrderCancelled: () => Promise<void> | void;
   onGiftRequestCreated: () => Promise<void> | void;
   notify: (type: 'success' | 'error' | 'warning' | 'info', title: string, description?: string) => void;
@@ -35,6 +47,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   activeTab,
   onTabChange,
   products,
+  vouchers,
   ambassadors,
   selectedAmbassador,
   onSelectAmbassador,
@@ -50,6 +63,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   lookupInitialPhone,
   currentUser,
   onRequestLogin,
+  onOpenAmbassadorPortal,
   onOrderCancelled,
   onGiftRequestCreated,
   notify,
@@ -79,6 +93,32 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           >
             <Flower2 className="h-4 w-4" />
             <span>Cửa hàng Sen</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('products')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'products'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <ShoppingBag className="h-4 w-4" />
+            <span>Sản phẩm</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('ecosystem')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'ecosystem'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <Orbit className="h-4 w-4" />
+            <span>Hệ sinh thái</span>
           </button>
 
           <button
@@ -150,6 +190,54 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             }}
           />
         </div>
+      )}
+
+      {activeTab === 'products' && (
+        <ProductsPage
+          products={products}
+          vouchers={vouchers}
+          loading={loadingProducts}
+          search={search}
+          onSearchChange={onSearchChange}
+          category={category}
+          onCategoryChange={onCategoryChange}
+          sort={sort}
+          onSortChange={onSortChange}
+          cartItems={cartItems}
+          onAddToCart={onAddToCart}
+          selectedAmbassador={selectedAmbassador}
+          onlyAmbassadorCurated={onlyAmbassadorCurated}
+          onToggleAmbassadorCurated={setOnlyAmbassadorCurated}
+          onClearAmbassador={() => {
+            onSelectAmbassador(null);
+            setOnlyAmbassadorCurated(false);
+          }}
+          onNavigateTab={onTabChange}
+        />
+      )}
+
+      {activeTab === 'ecosystem' && (
+        <EcosystemPage
+          products={products}
+          ambassadors={ambassadors}
+          vouchers={vouchers}
+          selectedAmbassador={selectedAmbassador}
+          onSelectAmbassador={(amb, openProducts) => {
+            onSelectAmbassador(amb);
+            if (openProducts) {
+              setOnlyAmbassadorCurated(true);
+              onTabChange('products');
+              notify(
+                'info',
+                `Đã kích hoạt Góc Đại sứ ${amb.code}`,
+                `Giỏ hàng tự động áp dụng ưu đãi đối tác -${amb.partnerDiscountRate}% từ ${amb.name}.`
+              );
+            }
+          }}
+          onNavigateTab={onTabChange}
+          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
+          notify={notify}
+        />
       )}
 
       {activeTab === 'ambassadors' && (

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CartItem, Product} from '../types';
 
 const CART_STORAGE_KEY = 'lotus_shop_cart_v1';
@@ -16,8 +16,10 @@ function readInitialCart(): CartItem[] {
 
 export function useCart(products: Product[]) {
     const [items, setItems] = useState<CartItem[]>(readInitialCart);
+    const itemsRef = useRef<CartItem[]>(items);
 
     useEffect(() => {
+        itemsRef.current = items;
         try {
             localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
         } catch {
@@ -63,22 +65,41 @@ export function useCart(products: Product[]) {
         });
     }, [products]);
 
-    const addItem = useCallback((product: Product): { ok: boolean; reason?: string } => {
+    const addItem = useCallback((product: Product, quantity = 1): { ok: boolean; reason?: string } => {
         if (product.stock <= 0) {
             return {ok: false, reason: 'Sản phẩm hiện đã hết hàng'};
         }
+        const safeQty = Math.max(1, Math.floor(quantity));
+        const existing = itemsRef.current.find((i) => i.productId === product.id);
+        const currentQty = existing ? existing.quantity : 0;
 
-        let blocked = false;
+        if (currentQty + safeQty > product.stock) {
+            const remaining = Math.max(0, product.stock - currentQty);
+            return {
+                ok: false,
+                reason:
+                    remaining > 0
+                        ? `Chỉ có thể thêm tối đa ${remaining} sản phẩm nữa (tồn kho ${product.stock})`
+                        : `Không thể thêm vượt quá tồn kho (${product.stock})`,
+            };
+        }
+
         setItems((prev) => {
-            const existing = prev.find((i) => i.productId === product.id);
-            if (existing) {
-                if (existing.quantity >= product.stock) {
-                    blocked = true;
+            const found = prev.find((i) => i.productId === product.id);
+            if (found) {
+                if (found.quantity + safeQty > product.stock) {
                     return prev;
                 }
                 return prev.map((i) =>
                     i.productId === product.id
-                        ? {...i, quantity: i.quantity + 1, stock: product.stock, price: product.price}
+                        ? {
+                              ...i,
+                              quantity: i.quantity + safeQty,
+                              stock: product.stock,
+                              price: product.price,
+                              name: product.name,
+                              imageUrl: product.imageUrl,
+                          }
                         : i
                 );
             }
@@ -91,14 +112,11 @@ export function useCart(products: Product[]) {
                     price: product.price,
                     stock: product.stock,
                     imageUrl: product.imageUrl,
-                    quantity: 1,
+                    quantity: safeQty,
                 },
             ];
         });
 
-        if (blocked) {
-            return {ok: false, reason: `Không thể thêm vượt quá tồn kho (${product.stock})`};
-        }
         return {ok: true};
     }, []);
 
