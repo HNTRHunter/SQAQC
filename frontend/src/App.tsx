@@ -150,6 +150,15 @@ export function App() {
     void loadAllData();
   }, [loadAllData]);
 
+  // Auto-reconnect smoothly once Spring Boot finishes starting on port 8080
+  useEffect(() => {
+    if (!backendError) return;
+    const timer = window.setTimeout(() => {
+      void loadAllData();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [backendError, loadAllData]);
+
   const handleAuthenticated = (auth: AuthTokenResponse) => {
     setStoredToken(auth.token);
     setCurrentUser(auth.user);
