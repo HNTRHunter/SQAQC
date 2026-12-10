@@ -83,7 +83,7 @@ git checkout v2.0-production
 
 ## 5. Tóm tắt 6 Lỗi Nghiệp vụ  trên Bản `v1.0 Beta` (Đã vá sạch ở `v2.0`)
 
-| Mã lỗi | Phân hệ | Mô tả lỗi cố ý ở `v1.0 Beta` | Cách tái hiện nhanh trên Giao diện |
+| Mã lỗi | Phân hệ | Mô tả lỗi  ở `v1.0 Beta` | Cách tái hiện nhanh trên Giao diện |
 |---|---|---|---|
 | **`SQA-BUG-01`** | Admin – Tạo sản phẩm | Cho phép lưu sản phẩm mới với `Giá bán = 0` hoặc **số âm** (`-50.000đ`). | **Quản trị** → **Sản phẩm Sen & Kho** → **+ Thêm sản phẩm mới** → nhập giá `0` hoặc `-50000`. |
 | **`SQA-BUG-02`** | Khách hàng – Voucher `UEH10` | Đơn hàng `> 500.000đ` áp mã `UEH10` bị trừ thẳng 10% không khóa trần `50.000đ`. | Thêm *Set Quà Lụa Tơ Sen VIP* (`2.450.000đ`) → nhập `UEH10` → giảm `245.000đ` thay vì `50.000đ`. |
