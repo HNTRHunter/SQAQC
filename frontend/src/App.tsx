@@ -594,6 +594,13 @@ export function App() {
                 >
                   Hồ sơ khách hàng
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleCustomerTabChange('feedback')}
+                  className="transition hover:text-[#7C3AED]"
+                >
+                  Hỏi đáp &amp; phản hồi
+                </button>
               </div>
             )}
 
