@@ -54,7 +54,6 @@ const CUSTOMER_NAV_ITEMS: { id: CustomerTab; label: string }[] = [
   { id: 'products', label: 'Cửa hàng Sen' },
   { id: 'gift-service', label: 'Set Quà' },
   { id: 'lookup', label: 'Tra cứu đơn' },
-  { id: 'feedback', label: 'Hỏi đáp & Phản hồi' },
   { id: 'profile', label: 'Hồ sơ' },
 ];
 

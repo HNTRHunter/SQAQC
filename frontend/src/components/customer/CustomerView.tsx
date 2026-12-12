@@ -16,7 +16,6 @@ import {
 import { CustomGiftRequestView } from './CustomGiftRequestView';
 import { LotusDribbbleLanding } from './LotusDribbbleLanding';
 import { OrderLookup } from './OrderLookup';
-import { FeedbackView } from './FeedbackView';
 
 interface CustomerViewProps {
   activeTab: CustomerTab;
@@ -222,8 +221,6 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           notify={notify}
         />
       )}
-
-      {activeTab === 'feedback' && <FeedbackView notify={notify} />}
 
       {activeTab === 'profile' && (
         <CustomerProfilePage
