@@ -66,8 +66,6 @@ export function buildCustomerPath(tab: CustomerTab): string {
       return '/store/gift-service';
     case 'lookup':
       return '/store/orders';
-    case 'feedback':
-      return '/store/feedback';
     case 'profile':
       return '/store/profile';
     // B2A / Ambassador routes belong strictly to AMBASSADOR zone
@@ -118,7 +116,6 @@ const CUSTOMER_ONLY_SEGMENT_MAP: Record<string, CustomerTab> = {
   'gift-service': 'gift-service',
   lookup: 'lookup',
   orders: 'lookup',
-  feedback: 'feedback',
   profile: 'profile',
   cart: 'products',
 };

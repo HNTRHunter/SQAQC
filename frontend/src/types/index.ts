@@ -8,7 +8,6 @@ export type CustomerTab =
     | 'ambassadors'
     | 'gift-service'
     | 'lookup'
-    | 'feedback'
     | 'profile';
 export type AmbassadorTab = 'overview' | 'orders' | 'ecosystem' | 'b2a-impact' | 'curated';
 export type AdminTab =
